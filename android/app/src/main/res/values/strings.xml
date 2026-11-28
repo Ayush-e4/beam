@@ -3,4 +3,12 @@
     <string name="home_title">Beam</string>
     <string name="home_subtitle">Send anything to any device. Fast, private, no cables.</string>
     <string name="home_engine_version">Engine %1$s · protocol %2$d.%3$d</string>
+    <string name="home_starting">Starting…</string>
+    <string name="home_ready">This phone: %1$s</string>
+    <string name="home_identity_replaced">This phone has a new identity, so devices paired before need to pair again.</string>
+    <string name="home_problem_keystore">Beam couldn\'t use Android\'s secure key storage.</string>
+    <string name="home_problem_storage">Beam couldn\'t save its files. Free up some space, then try again.</string>
+    <string name="home_problem_engine">Beam\'s engine couldn\'t start.</string>
+    <string name="home_problem_unexpected">Something went wrong while starting Beam.</string>
+    <string name="home_retry">Try again</string>
 </resources>
