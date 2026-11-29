@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import type {
   ClipEntry,
   Device,
@@ -19,6 +21,8 @@ import { routeHref, useRoute, type Route } from './route';
 /** What the user can ask the engine to do from the screens. */
 export interface AppActions {
   newCode: () => void;
+  /** Makes a code for the pairing screen if it has none yet. */
+  ensureCode: () => void;
   confirmPhone: (phoneName: string) => void;
   rejectPhone: () => void;
   sendText: (text: string) => Promise<void>;
@@ -39,6 +43,8 @@ export interface AppProps {
   transfers: Transfer[];
   /** Files the phone wants to send, waiting for an answer. */
   offer: IncomingOffer | null;
+  /** Whether this browser can send and receive files yet. */
+  filesReady: boolean;
   /** This browser's name, such as "Chrome on Mac". */
   thisDevice: string;
   actions: AppActions;
@@ -52,8 +58,15 @@ export interface AppProps {
 export function App(props: AppProps) {
   const { link, pairing, thisDevice, actions, clock } = props;
   const route = useRoute();
+  const pairingShown = link.kind === 'off' || route === 'pair';
 
-  if (link.kind === 'off' || route === 'pair') {
+  useEffect(() => {
+    if (pairingShown) {
+      actions.ensureCode();
+    }
+  }, [pairingShown, actions]);
+
+  if (pairingShown) {
     return (
       <PairScreen
         state={pairing}
@@ -97,7 +110,8 @@ type ScreenProps = AppProps & {
   linked: boolean;
 };
 
-function Screen({ route, phone, linked, clips, transfers, actions, clock }: ScreenProps) {
+function Screen(props: ScreenProps) {
+  const { route, phone, linked, clips, transfers, filesReady, actions, clock } = props;
   const clockProp = clock === undefined ? {} : { clock };
   switch (route) {
     case 'clipboard':
@@ -116,7 +130,8 @@ function Screen({ route, phone, linked, clips, transfers, actions, clock }: Scre
         <FilesScreen
           transfers={transfers}
           phoneName={phone.name}
-          canSend={linked}
+          canSend={linked && filesReady}
+          {...(filesReady ? {} : { unavailable: 'Sending files from this browser arrives soon.' })}
           onSendFiles={actions.sendFiles}
           onCancel={actions.cancelTransfer}
           onSave={actions.saveTransfer}

@@ -7,6 +7,8 @@ export default defineConfig({
     target: 'es2023',
     sourcemap: true,
   },
+  // The engine worker imports the WebAssembly engine as an ES module.
+  worker: { format: 'es' },
   test: {
     environment: 'jsdom',
     globals: true,

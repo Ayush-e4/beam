@@ -66,7 +66,8 @@ export function ConfirmForm({ phoneName, onConfirm, onReject }: ConfirmFormProps
 
 /** The verification code, with the beam already up between the two devices. */
 export function ConfirmPanel({ code }: { code: string }) {
-  const digits = code.split('').join(' ');
+  // The engine may space the code already ("042 917"); read and group the digits alone.
+  const digits = code.replace(/\D/g, '');
 
   return (
     <section className="qr-panel confirm-panel" aria-labelledby="confirm-panel-title">
@@ -100,8 +101,11 @@ export function ConfirmPanel({ code }: { code: string }) {
         </span>
       </div>
 
-      <p className="confirm-panel__code mono" aria-label={`Verification code: ${digits}`}>
-        {groupCode(code)}
+      <p
+        className="confirm-panel__code mono"
+        aria-label={`Verification code: ${digits.split('').join(' ')}`}
+      >
+        {groupCode(digits)}
       </p>
       <p className="confirm-panel__hint">The same six digits are on your phone.</p>
     </section>

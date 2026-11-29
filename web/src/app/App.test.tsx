@@ -4,6 +4,7 @@ import { App, type AppActions } from './App';
 
 const actions: AppActions = {
   newCode: vi.fn(),
+  ensureCode: vi.fn(),
   confirmPhone: vi.fn(),
   rejectPhone: vi.fn(),
   sendText: vi.fn(() => Promise.resolve()),
@@ -30,6 +31,7 @@ describe('App', () => {
         clips={[]}
         transfers={[]}
         offer={null}
+        filesReady
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -47,6 +49,7 @@ describe('App', () => {
         clips={[]}
         transfers={[]}
         offer={null}
+        filesReady
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -65,6 +68,7 @@ describe('App', () => {
         clips={[]}
         transfers={[]}
         offer={null}
+        filesReady
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -81,6 +85,7 @@ describe('App', () => {
         clips={[]}
         transfers={[]}
         offer={{ id: 'o', files: [{ path: 'a.pdf', size: 220 }], totalBytes: 220 }}
+        filesReady
         thisDevice="Chrome on Mac"
         actions={actions}
       />,

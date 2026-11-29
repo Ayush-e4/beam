@@ -67,7 +67,7 @@ export const SCENARIOS: Scenario[] = [
     link: { kind: 'off' },
     pairing: { kind: 'confirm', code: '042917', phoneName: 'Galaxy S21 FE' },
   },
-  ...(['expired', 'unreachable', 'rejected', 'unsupported', 'engine'] as const).map(
+  ...(['expired', 'offline', 'unreachable', 'rejected', 'unsupported', 'engine'] as const).map(
     (problem): Scenario => ({
       name: `Pairing failed: ${problem}`,
       link: { kind: 'off' },

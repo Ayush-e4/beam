@@ -93,6 +93,8 @@ function CardContent({ state, onNewCode }: { state: PanelState; onNewCode: () =>
             shapeRendering="crispEdges"
             role="img"
             aria-label="Pairing code. Scan it with Beam on your phone."
+            data-invite={state.invite}
+            data-room={state.room}
           >
             <rect width={size} height={size} fill="#ffffff" />
             <path d={qrPath(state.qr)} fill="#0c0d10" />
