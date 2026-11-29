@@ -1,0 +1,53 @@
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.composer__input {
+  min-height: 92px;
+  padding: 12px 14px;
+  resize: vertical;
+  border: 1px solid var(--beam-color-control);
+  border-radius: var(--beam-radius-md);
+  background: var(--beam-color-sunken);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.composer__input:hover,
+.composer__input:focus-visible {
+  border-color: var(--beam-color-ink);
+}
+
+.composer__input::placeholder {
+  color: var(--beam-color-muted);
+}
+
+.composer__hint {
+  min-height: 19px;
+  font-size: 13px;
+  color: var(--beam-color-muted);
+}
+
+.composer__hint.is-done {
+  color: var(--beam-color-laser-text);
+  font-weight: 500;
+}
+
+.composer__hint.is-error {
+  color: var(--beam-color-danger);
+  font-weight: 500;
+}
+
+.composer__send {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+@media (pointer: coarse) {
+  .composer__shortcut {
+    display: none;
+  }
+}

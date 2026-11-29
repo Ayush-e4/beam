@@ -47,3 +47,26 @@ export type PairingState =
   | { kind: 'confirm'; code: string; phoneName: string }
   /** Pairing stopped. */
   | { kind: 'failed'; problem: PairingProblem };
+
+/** What a clipboard item holds, as the engine labels it. */
+export type ClipKind = 'text' | 'link' | 'code' | 'image';
+
+/** One item on the shared clipboard, in either direction. */
+export interface ClipEntry {
+  id: string;
+  /** Who copied it: the phone, or this browser (sent to the phone). */
+  from: 'phone' | 'browser';
+  kind: ClipKind;
+  /** The text, for every kind but images. */
+  text?: string;
+  /** The one-time code in the text, ready to paste. */
+  code?: string;
+  /** An image, as an object URL with its type (`image/png`) and size in bytes. */
+  image?: { url: string; mime: string; bytes: number };
+  /** Passwords and codes: masked, and never kept in history. */
+  sensitive: boolean;
+  /** When it was copied, in milliseconds since the epoch. */
+  at: number;
+  /** Items from the phone: whether Beam put it on this computer's clipboard (browsers can refuse). */
+  onClipboard: boolean;
+}
