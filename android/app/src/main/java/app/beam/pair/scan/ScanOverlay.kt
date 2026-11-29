@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -153,6 +154,28 @@ fun TorchButton(on: Boolean, label: String, onToggle: (Boolean) -> Unit, modifie
             BeamIcons.Torch,
             contentDescription = null,
             tint = if (on) OverlayInkSolid else Color.White,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** A round button over the picture that moves to the phone's next back camera. */
+@Composable
+fun SwitchCameraButton(label: String, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(OverlayInk)
+            .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            BeamIcons.SwitchCamera,
+            contentDescription = null,
+            tint = Color.White,
             modifier = Modifier.size(20.dp)
         )
     }

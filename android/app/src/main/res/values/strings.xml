@@ -45,6 +45,9 @@
     <string name="scan_status_locking">Code found · locking on</string>
     <string name="scan_status_not_beam">That isn\'t a Beam code</string>
     <string name="scan_status_no_camera">The camera didn\'t start</string>
+    <string name="scan_status_trying">Trying another camera</string>
+    <string name="scan_status_no_picture">No picture from the camera</string>
+    <string name="scan_switch_camera">Switch camera</string>
     <string name="scan_torch">Torch</string>
     <string name="scan_privacy">The camera only reads Beam codes and keeps no picture. Nothing is shared until you check the match.</string>
     <string name="scan_how">How pairing works</string>

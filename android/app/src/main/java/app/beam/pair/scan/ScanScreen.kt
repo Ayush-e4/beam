@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -49,8 +50,11 @@ fun ScanScreen(
     modifier: Modifier = Modifier
 ) {
     var torch by rememberSaveable { mutableStateOf(false) }
-    var hasTorch by rememberSaveable { mutableStateOf(false) }
-    var cameraFailed by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val keep: (Int) -> Unit = { CameraMemory.keep(context, it) }
+    val cameras = rememberSaveable(saver = CameraChoice.saver(keep)) {
+        CameraChoice(start = CameraMemory.last(context), onSwitched = keep)
+    }
     var notBeam by rememberSaveable { mutableStateOf(false) }
     var explaining by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -99,16 +103,15 @@ fun ScanScreen(
         ) {
             CameraGate {
                 CodeViewfinder(
+                    camera = cameras.index,
+                    patient = cameras.switched,
                     reading = !locking,
                     torch = torch,
                     onText = { text ->
                         val code = beamCodeIn(text)
                         if (code != null) onCode(code) else notBeam = true
                     },
-                    onCamera = { status ->
-                        cameraFailed = status is CameraStatus.Failed
-                        hasTorch = (status as? CameraStatus.Ready)?.hasTorch == true
-                    }
+                    onCamera = cameras::update
                 )
                 if (locking) LockScrim()
                 ScanTarget(
@@ -119,14 +122,23 @@ fun ScanScreen(
                     text = stringResource(
                         when {
                             locking -> R.string.scan_status_locking
-                            cameraFailed -> R.string.scan_status_no_camera
+                            cameras.note == CameraNote.NO_CAMERA -> R.string.scan_status_no_camera
+                            cameras.note == CameraNote.NO_PICTURE -> R.string.scan_status_no_picture
+                            cameras.note == CameraNote.TRYING_ANOTHER -> R.string.scan_status_trying
                             notBeam -> R.string.scan_status_not_beam
                             else -> R.string.scan_status_looking
                         }
                     ),
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp)
                 )
-                if (hasTorch) {
+                if (cameras.count > 1) {
+                    SwitchCameraButton(
+                        label = stringResource(R.string.scan_switch_camera),
+                        onClick = cameras::switch,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+                    )
+                }
+                if (cameras.hasTorch) {
                     TorchButton(
                         on = torch,
                         label = stringResource(R.string.scan_torch),

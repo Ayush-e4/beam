@@ -34,6 +34,12 @@ object BeamIcons {
         "M2.5 19h19",
         width = 1.7f
     )
+    val SwitchCamera = stroke(
+        "switch-camera",
+        "M4.5 10.5a7.5 7.5 0 0 1 13.4-3.4M19.5 13.5a7.5 7.5 0 0 1-13.4 3.4",
+        "M18.5 3.5v4h-4M5.5 20.5v-4h4",
+        width = 1.8f
+    )
     val CameraOff = stroke("camera-off", "M3 3l18 18M9 5h6l1.5 2H20v10M4 7v12h13")
 
     private fun stroke(name: String, vararg paths: String, width: Float = 2f): ImageVector =

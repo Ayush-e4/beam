@@ -33,16 +33,22 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import zxingcpp.BarcodeReader
 
 /**
- * The back camera's picture, read for QR codes while [reading]: each code's text goes to
- * [onText]. Frames are read in memory and dropped; nothing is saved. [onCamera] reports
- * whether the camera started and has a torch; [torch] turns it on.
+ * The picture from back camera number [camera] (see [backCameras]), read for QR codes while
+ * [reading]: each code's text goes to [onText]. Frames are read in memory and dropped;
+ * nothing is saved. [onCamera] reports whether the camera started, and says when it shows no
+ * picture, so another can be tried. [torch] turns its torch on. [patient] after a switch:
+ * the camera before may take a while to let go.
  */
 @Composable
 fun CodeViewfinder(
+    camera: Int,
+    patient: Boolean,
     reading: Boolean,
     torch: Boolean,
     onText: (String) -> Unit,
@@ -52,59 +58,99 @@ fun CodeViewfinder(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var request by remember { mutableStateOf<SurfaceRequest?>(null) }
-    var camera by remember { mutableStateOf<Camera?>(null) }
+    var bound by remember { mutableStateOf<Camera?>(null) }
+    val latestPatient by rememberUpdatedState(patient)
     val readingNow = remember { AtomicBoolean(reading) }
     SideEffect { readingNow.set(reading) }
     val latestOnText by rememberUpdatedState(onText)
     val latestOnCamera by rememberUpdatedState(onCamera)
 
-    LaunchedEffect(owner) {
-        val preview = Preview.Builder().build()
-        preview.setSurfaceProvider { request = it }
-        val frames = Executors.newSingleThreadExecutor()
-        val analysis = codeAnalysis(context, frames, readingNow) { latestOnText(it) }
+    LaunchedEffect(owner, camera) {
         val provider = try {
             cameraProvider(context)
         } catch (e: ExecutionException) {
             Log.w(TAG, "the camera service didn't start", e)
-            frames.shutdown()
             latestOnCamera(CameraStatus.Failed)
             return@LaunchedEffect
         }
+        val cameras = backCameras(provider)
+        val index = camera.coerceIn(0, maxOf(cameras.size - 1, 0))
+        val selector = cameras.getOrNull(index) ?: run {
+            Log.w(TAG, "this phone has no back camera Beam can use")
+            latestOnCamera(CameraStatus.Failed)
+            return@LaunchedEffect
+        }
+        val preview = Preview.Builder().build()
+        preview.setSurfaceProvider { request = it }
+        val frames = Executors.newSingleThreadExecutor()
+        val watch = FrameWatch()
+        val analysis = codeAnalysis(context, frames, readingNow, watch) { latestOnText(it) }
         try {
-            val bound = bind(provider, owner, preview, analysis)
-            camera = bound
-            latestOnCamera(if (bound == null) CameraStatus.Failed else CameraStatus.Ready(bound))
+            // A working camera shows a picture within a second or two. Right after a switch,
+            // the camera before may still hold on (a broken one can for ten seconds or more),
+            // and an attempt that started too early never streams: start it again.
+            val tries = if (latestPatient) PATIENT_TRIES else 1
+            var showing = false
+            for (attempt in 1..tries) {
+                val opened = bind(provider, owner, selector, preview, analysis) ?: break
+                bound = opened
+                latestOnCamera(CameraStatus.Ready(opened, index, cameras.size))
+                showing = withTimeoutOrNull(PICTURE_WAIT_MS) { waitForPicture(watch) } != null
+                if (showing || attempt == tries) break
+                Log.i(TAG, "back camera $index showed no picture yet (try $attempt of $tries)")
+                provider.unbind(preview, analysis)
+                bound = null
+            }
+            if (bound == null) {
+                latestOnCamera(CameraStatus.Blank(index, cameras.size))
+                return@LaunchedEffect
+            }
+            if (!showing) {
+                Log.i(TAG, "back camera $index showed no picture")
+                latestOnCamera(CameraStatus.Blank(index, cameras.size))
+                waitForPicture(watch) // the lens may just have been covered
+            }
+            CameraMemory.keep(context, index)
+            latestOnCamera(CameraStatus.Showing(index))
             awaitCancellation()
         } finally {
             provider.unbind(preview, analysis)
             analysis.clearAnalyzer()
             frames.shutdown()
-            camera = null
+            bound = null
         }
     }
-    LaunchedEffect(camera, torch) {
-        camera?.takeIf { it.cameraInfo.hasFlashUnit() }?.cameraControl?.enableTorch(torch)
+    LaunchedEffect(bound, torch) {
+        bound?.takeIf { it.cameraInfo.hasFlashUnit() }?.cameraControl?.enableTorch(torch)
     }
     request?.let { CameraXViewfinder(surfaceRequest = it, modifier = modifier.fillMaxSize()) }
 }
 
-/** Whether the camera could start, and if so whether it has a torch. */
+/** How the chosen camera is doing. [index] of [count] back cameras. */
 sealed interface CameraStatus {
-    data class Ready(val camera: Camera) : CameraStatus {
+    /** Open; whether it shows a picture is known a few seconds later. */
+    data class Ready(val camera: Camera, val index: Int, val count: Int) : CameraStatus {
         val hasTorch: Boolean get() = camera.cameraInfo.hasFlashUnit()
     }
 
+    /** Frames show a picture: this camera works. */
+    data class Showing(val index: Int) : CameraStatus
+
+    /** It didn't open, or shows only black: worth trying another. */
+    data class Blank(val index: Int, val count: Int) : CameraStatus
+
+    /** No camera could be used at all. */
     data object Failed : CameraStatus
 }
 
 private fun bind(
     provider: ProcessCameraProvider,
     owner: LifecycleOwner,
+    selector: CameraSelector,
     preview: Preview,
     analysis: ImageAnalysis
 ): Camera? = try {
-    provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+    provider.bindToLifecycle(owner, selector, preview, analysis)
 } catch (e: IllegalArgumentException) {
     Log.w(TAG, "this phone has no back camera Beam can use", e)
     null
@@ -118,6 +164,7 @@ private fun codeAnalysis(
     context: Context,
     frames: Executor,
     reading: AtomicBoolean,
+    watch: FrameWatch,
     onText: (String) -> Unit
 ): ImageAnalysis {
     val reader = BarcodeReader(
@@ -140,12 +187,21 @@ private fun codeAnalysis(
         .build()
     analysis.setAnalyzer(frames) { image ->
         image.use {
+            if (!watch.sawPicture) {
+                val luma = it.planes[0]
+                watch.saw(showsPicture(luma.buffer, it.width, it.height, luma.rowStride))
+            }
             if (!reading.get()) return@use
             val text = reader.read(it).firstNotNullOfOrNull { result -> result.text }
             if (text != null) main.execute { onText(text) }
         }
     }
     return analysis
+}
+
+/** Returns once [watch] has seen a picture. */
+private suspend fun waitForPicture(watch: FrameWatch) {
+    while (!watch.sawPicture) delay(POLL_MS)
 }
 
 private suspend fun cameraProvider(context: Context): ProcessCameraProvider =
@@ -162,3 +218,7 @@ private suspend fun cameraProvider(context: Context): ProcessCameraProvider =
     }
 
 private const val TAG = "CodeViewfinder"
+private const val POLL_MS = 100L
+
+/** After a switch: enough tries to outlast a broken camera that holds on for ten seconds. */
+private const val PATIENT_TRIES = 4
