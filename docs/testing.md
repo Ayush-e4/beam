@@ -141,7 +141,19 @@ a message with a one-time code. The phone's screen must be on and unlocked.
   identity store on top of it, a 64 MiB loopback transfer between two engines, and the
   phone's own hotspot (it opens, gives its name, password and Wi-Fi QR text, and a transfer
   to the phone's address on it arrives).
-- **Compose UI tests** for each screen and key flows (pairing, send, receive, history).
+- **Pairing a computer** (`android/app`): `PairFlowTest` drives the steps with a fake engine
+  (nothing is trusted before the codes match, a computer that never connects times out, each
+  failure gets its own advice); `CameraFallbackTest` covers moving past a back camera that
+  shows no picture. Compose UI tests (`app/src/androidTest`) check the verify, problem and
+  home screens. `connectedDebugAndroidTest` uninstalls the app when it finishes, wiping its
+  keys and trusted computers; on a phone you use, install the APKs with `adb install` and run
+  `adb shell am instrument -w app.beam.test/androidx.test.runner.AndroidJUnitRunner` instead.
+- **Pairing by hand with the web app:** run the signaling service (`npx wrangler dev --port
+  8787` in `signal/`), `adb reverse tcp:8787 tcp:8787`, and the web app (`npm run dev
+  --workspace web`); debug builds of the Android app pair through `ws://127.0.0.1:8787`
+  (`-Pbeam.signalUrl=…` picks another). Open the web app, tap **Pair a computer** on the
+  phone and scan its code; the phone and the computer need the same Wi-Fi.
+- **Compose UI tests** for each screen and key flows (send, receive, history).
 - **Instrumented tests** on emulators for services, permissions and storage.
 - **Real-device test matrix** (manual and scripted over adb): Samsung, Pixel, Xiaomi, OnePlus,
   plus at least one low-end device. Covers Wi-Fi Direct/Aware, phone hotspot, internet
