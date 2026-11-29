@@ -49,7 +49,11 @@ class BrowserLinkOnDeviceTest {
         val code = arguments.getString("browserCode")
         assumeTrue("run by tools/phone-browser-test.sh", code != null)
         val signaling = arguments.getString("signaling") ?: "ws://127.0.0.1:8787"
-        val root = File(context.cacheDir, "browser-link-test").apply { mkdirs() }
+        // Fresh each run: a run that failed leaves its trusted browser behind.
+        val root = File(context.cacheDir, "browser-link-test").apply {
+            deleteRecursively()
+            mkdirs()
+        }
         val links = ClipLinks.get(context)
         Engine(DeviceIdentity.generate()).use { engine ->
             val trusted = TrustedDevices(File(root, "trusted-devices.bin"))
