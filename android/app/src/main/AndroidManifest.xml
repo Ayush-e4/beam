@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Scanning a computer's pairing code. Frames are read in memory and never saved. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Phones without a camera can still install Beam; they just can't scan. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
