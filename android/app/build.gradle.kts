@@ -47,6 +47,14 @@ android {
     }
 }
 
+/** The web's design tokens, which the Compose theme mirrors (checked by BeamColorsTest). */
+val designTokens: File = rootProject.file("../packages/ui/src/tokens.ts")
+
+tasks.withType<Test>().configureEach {
+    inputs.file(designTokens).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("beam.designTokens", designTokens.path)
+}
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {

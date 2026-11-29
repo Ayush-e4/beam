@@ -2,7 +2,9 @@
 
 Beam's interface style is called **Beamline**. It is light by default with a dark theme, and it
 is shared by the web app, the Android app and the website. The tokens live in `packages/ui`
-(`tokens.ts`); the Android app mirrors them in its Compose theme.
+(`tokens.ts`); the Android app mirrors them in its Compose theme (`android/app/.../ui/theme`),
+and `BeamColorsTest` fails if the two palettes drift apart. Android can't read the web's WOFF2
+fonts, so `tools/android-fonts.py` turns the same `@fontsource` files into the app's TTFs.
 
 ## The idea: the beam is the interface
 
