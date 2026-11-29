@@ -8,6 +8,11 @@ const actions: AppActions = {
   rejectPhone: vi.fn(),
   sendText: vi.fn(() => Promise.resolve()),
   sendImage: vi.fn(() => Promise.resolve()),
+  sendFiles: vi.fn(() => Promise.resolve()),
+  cancelTransfer: vi.fn(),
+  saveTransfer: vi.fn(() => Promise.resolve()),
+  acceptOffer: vi.fn(),
+  declineOffer: vi.fn(),
 };
 const phone = { id: '7f3a9c21', name: 'Galaxy S21 FE' };
 
@@ -23,6 +28,8 @@ describe('App', () => {
         link={{ kind: 'off' }}
         pairing={{ kind: 'starting' }}
         clips={[]}
+        transfers={[]}
+        offer={null}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -38,6 +45,8 @@ describe('App', () => {
         link={{ kind: 'linked', phone }}
         pairing={{ kind: 'starting' }}
         clips={[]}
+        transfers={[]}
+        offer={null}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -54,11 +63,31 @@ describe('App', () => {
         link={{ kind: 'linked', phone }}
         pairing={{ kind: 'starting' }}
         clips={[]}
+        transfers={[]}
+        offer={null}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
     );
 
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#/clipboard');
+  });
+
+  it('asks before receiving files the phone offers', () => {
+    render(
+      <App
+        link={{ kind: 'held', phone }}
+        pairing={{ kind: 'starting' }}
+        clips={[]}
+        transfers={[]}
+        offer={{ id: 'o', files: [{ path: 'a.pdf', size: 220 }], totalBytes: 220 }}
+        thisDevice="Chrome on Mac"
+        actions={actions}
+      />,
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Galaxy S21 FE wants to send 1 item' }),
+    ).toBeInTheDocument();
   });
 });

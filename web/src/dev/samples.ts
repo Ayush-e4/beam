@@ -1,6 +1,15 @@
-import type { ClipEntry, Device, LinkState, PairingState, QrCode } from '../beam/model';
+import type {
+  ClipEntry,
+  Device,
+  IncomingOffer,
+  LinkState,
+  PairingState,
+  QrCode,
+  Transfer,
+} from '../beam/model';
 
 import { SAMPLE_CLIPS } from './clipSamples';
+import { SAMPLE_OFFER } from './fileSamples';
 
 /** Sample data for the preview only; never shipped (the preview is dev-only). */
 export const SAMPLE_PHONE: Device = { id: '7f3a9c21e5b8', name: 'Galaxy S21 FE' };
@@ -40,6 +49,8 @@ export interface Scenario {
   link: LinkState;
   pairing: PairingState;
   clips?: ClipEntry[];
+  transfers?: Transfer[];
+  offer?: IncomingOffer;
 }
 
 const waiting = (): PairingState => {
@@ -68,6 +79,18 @@ export const SCENARIOS: Scenario[] = [
     link: { kind: 'linked', phone: SAMPLE_PHONE },
     pairing: waiting(),
     clips: SAMPLE_CLIPS,
+  },
+  {
+    name: 'Files: nothing yet',
+    link: { kind: 'linked', phone: SAMPLE_PHONE },
+    pairing: waiting(),
+    transfers: [],
+  },
+  {
+    name: 'Files: phone offers files',
+    link: { kind: 'held', phone: SAMPLE_PHONE },
+    pairing: waiting(),
+    offer: SAMPLE_OFFER,
   },
   {
     name: 'Clipboard: empty',

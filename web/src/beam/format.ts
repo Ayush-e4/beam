@@ -8,7 +8,9 @@ export function formatBytes(bytes: number): string {
     value /= 1000;
     unit += 1;
   }
-  const shown = unit === 0 || value >= 10 ? Math.round(value).toString() : value.toFixed(1);
+  const tenths = Math.round(value * 10) / 10;
+  const whole = unit === 0 || value >= 10 || Number.isInteger(tenths);
+  const shown = whole ? Math.round(value).toString() : tenths.toFixed(1);
   return `${shown} ${UNITS[unit] ?? 'B'}`;
 }
 
@@ -39,4 +41,20 @@ export function codeGroups(code: string): string[] {
     groups.push(code.slice(start, start + size));
   }
   return groups;
+}
+
+/** Time left for people: "4 s", "2 min", "1 h 5 min". */
+export function formatDuration(seconds: number): string {
+  const whole = Math.max(1, Math.round(seconds));
+  if (whole < 60) {
+    return `${String(whole)} s`;
+  }
+  const minutes = Math.round(whole / 60);
+  if (minutes < 60) {
+    return `${String(minutes)} min`;
+  }
+  const rest = minutes % 60;
+  return rest === 0
+    ? `${String(Math.floor(minutes / 60))} h`
+    : `${String(Math.floor(minutes / 60))} h ${String(rest)} min`;
 }

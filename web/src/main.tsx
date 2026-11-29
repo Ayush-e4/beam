@@ -29,6 +29,11 @@ const idle: AppActions = {
   rejectPhone: () => undefined,
   sendText: () => Promise.reject(new Error('The engine is not connected yet')),
   sendImage: () => Promise.reject(new Error('The engine is not connected yet')),
+  sendFiles: () => Promise.reject(new Error('The engine is not connected yet')),
+  cancelTransfer: () => undefined,
+  saveTransfer: () => Promise.reject(new Error('The engine is not connected yet')),
+  acceptOffer: () => undefined,
+  declineOffer: () => undefined,
 };
 
 // `npm run dev`, then open /?preview to see every screen and state with sample data.
@@ -48,6 +53,8 @@ createRoot(container).render(
         link={{ kind: 'off' }}
         pairing={{ kind: 'starting' }}
         clips={[]}
+        transfers={[]}
+        offer={null}
         thisDevice={thisDevice}
         actions={idle}
       />
