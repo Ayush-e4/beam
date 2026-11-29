@@ -5,14 +5,28 @@ import tseslint from 'typescript-eslint';
 
 import base from '../eslint.config.base.js';
 
-export default tseslint.config({ ignores: ['dist', 'coverage'] }, ...base, {
-  languageOptions: {
-    globals: globals.browser,
-    parserOptions: { tsconfigRootDir: import.meta.dirname },
+export default tseslint.config(
+  { ignores: ['dist', 'coverage', 'src/engine/pkg'] },
+  ...base,
+  {
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
+    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+    },
   },
-  plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
-  rules: {
-    ...reactHooks.configs.recommended.rules,
-    'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+  {
+    // The end-to-end tests are plain Node scripts.
+    files: ['e2e/**/*.mjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: globals.node,
+    },
+    rules: { ...tseslint.configs.disableTypeChecked.rules, 'no-console': 'off' },
   },
-});
+);

@@ -8,11 +8,13 @@ import './dropzone.css';
 interface DropZoneProps {
   phoneName: string;
   canSend: boolean;
+  /** Why sending is off for now, instead of the phone being away. */
+  unavailable?: string;
   onSendFiles: (files: File[]) => Promise<void>;
 }
 
 /** Drop files here, or choose them, to beam them to the phone. */
-export function DropZone({ phoneName, canSend, onSendFiles }: DropZoneProps) {
+export function DropZone({ phoneName, canSend, unavailable, onSendFiles }: DropZoneProps) {
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -71,7 +73,7 @@ export function DropZone({ phoneName, canSend, onSendFiles }: DropZoneProps) {
       <p className="dropzone__text">
         {canSend
           ? `They ride the beam to ${phoneName}, end-to-end encrypted. Any size.`
-          : `${phoneName} isn’t linked. Open Beam on it to send files.`}
+          : (unavailable ?? `${phoneName} isn’t linked. Open Beam on it to send files.`)}
       </p>
       <Button
         variant="laser"

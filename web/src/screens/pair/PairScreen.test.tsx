@@ -41,6 +41,12 @@ describe('PairScreen', () => {
     expect(onNewCode).toHaveBeenCalledOnce();
   });
 
+  it('reads a code the engine already spaced', () => {
+    renderPair({ kind: 'confirm', code: '924 461', phoneName: 'Phone' });
+
+    expect(screen.getByLabelText('Verification code: 9 2 4 4 6 1')).toHaveTextContent('924 461');
+  });
+
   it('asks to check the verification code before trusting the phone', () => {
     const { onConfirm } = renderPair({
       kind: 'confirm',

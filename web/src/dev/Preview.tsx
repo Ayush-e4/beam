@@ -11,6 +11,7 @@ const log: AppActions = {
   newCode: () => {
     console.warn('preview: new code');
   },
+  ensureCode: () => undefined,
   confirmPhone: (name) => {
     console.warn('preview: confirm', name);
   },
@@ -60,6 +61,7 @@ export default function Preview({ thisDevice }: { thisDevice: string }) {
         clips={scenario.clips ?? SAMPLE_CLIPS}
         transfers={scenario.transfers ?? SAMPLE_TRANSFERS}
         offer={scenario.offer ?? null}
+        filesReady
         thisDevice={thisDevice}
         actions={log}
       />

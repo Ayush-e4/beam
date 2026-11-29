@@ -14,6 +14,11 @@ export const PROBLEMS: Readonly<Record<PairingProblem, ProblemText>> = {
     detail: 'Codes last 10 minutes so an old photo of one can’t be used.',
     action: 'Show a new code',
   },
+  offline: {
+    title: 'Can’t reach Beam’s pairing service',
+    detail: 'Check that this computer is online, then try again.',
+    action: 'Try again',
+  },
   unreachable: {
     title: 'Couldn’t reach your phone',
     detail: 'Check that the phone and this computer are on the same Wi-Fi, then try again.',

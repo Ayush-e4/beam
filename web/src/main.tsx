@@ -7,9 +7,10 @@ import '@fontsource/martian-mono/600.css';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App, type AppActions } from './app/App';
+import { EngineApp } from './app/EngineApp';
 import { installTheme } from './app/theme';
 import { browserName, currentBrowser } from './device/browserName';
+import { EngineClient, startEngineWorker } from './engine/client';
 import './styles/base.css';
 import './styles/motion.css';
 
@@ -22,25 +23,33 @@ if (!container) {
 
 const thisDevice = browserName(currentBrowser());
 
-// Until the engine is connected, the app waits on the pairing screen.
-const idle: AppActions = {
-  newCode: () => undefined,
-  confirmPhone: () => undefined,
-  rejectPhone: () => undefined,
-  sendText: () => Promise.reject(new Error('The engine is not connected yet')),
-  sendImage: () => Promise.reject(new Error('The engine is not connected yet')),
-  sendFiles: () => Promise.reject(new Error('The engine is not connected yet')),
-  cancelTransfer: () => undefined,
-  saveTransfer: () => Promise.reject(new Error('The engine is not connected yet')),
-  acceptOffer: () => undefined,
-  declineOffer: () => undefined,
-};
+/** The signaling service: set VITE_SIGNAL_URL; development uses `wrangler dev` in signal/. */
+const signalUrl =
+  import.meta.env.VITE_SIGNAL_URL ?? (import.meta.env.DEV ? 'ws://localhost:8787' : '');
 
 // `npm run dev`, then open /?preview to see every screen and state with sample data.
 const Preview =
   import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')
     ? lazy(() => import('./dev/Preview'))
     : null;
+
+function startEngine(): EngineClient {
+  const client = new EngineClient({
+    browserName: thisDevice,
+    signalUrl,
+    worker: startEngineWorker(),
+    visible: () => document.visibilityState === 'visible',
+    navigate: (hash) => {
+      window.location.hash = hash;
+    },
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      client.pageShown();
+    }
+  });
+  return client;
+}
 
 createRoot(container).render(
   <StrictMode>
@@ -49,15 +58,7 @@ createRoot(container).render(
         <Preview thisDevice={thisDevice} />
       </Suspense>
     ) : (
-      <App
-        link={{ kind: 'off' }}
-        pairing={{ kind: 'starting' }}
-        clips={[]}
-        transfers={[]}
-        offer={null}
-        thisDevice={thisDevice}
-        actions={idle}
-      />
+      <EngineApp client={startEngine()} thisDevice={thisDevice} />
     )}
   </StrictMode>,
 );

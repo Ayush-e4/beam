@@ -14,6 +14,8 @@ export interface FilesScreenProps {
   transfers: Transfer[];
   phoneName: string;
   canSend: boolean;
+  /** Why files can't be sent at all yet, when that is the case. */
+  unavailable?: string;
   onSendFiles: (files: File[]) => Promise<void>;
   onCancel: (id: string) => void;
   /** Saves received files where the user can see them. Resolves when done or dismissed. */
@@ -28,6 +30,7 @@ export function FilesScreen({
   transfers,
   phoneName,
   canSend,
+  unavailable,
   onSendFiles,
   onCancel,
   onSave,
@@ -103,7 +106,12 @@ export function FilesScreen({
           )}
         </div>
         <div className="files__side">
-          <DropZone phoneName={phoneName} canSend={canSend} onSendFiles={onSendFiles} />
+          <DropZone
+            phoneName={phoneName}
+            canSend={canSend}
+            onSendFiles={onSendFiles}
+            {...(unavailable === undefined ? {} : { unavailable })}
+          />
         </div>
       </div>
     </>

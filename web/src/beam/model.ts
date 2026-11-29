@@ -30,14 +30,23 @@ export interface QrCode {
 }
 
 /** Why pairing could not go on. Each one has its own message and way out. */
-export type PairingProblem = 'expired' | 'unreachable' | 'rejected' | 'unsupported' | 'engine';
+export type PairingProblem =
+  'expired' | 'offline' | 'unreachable' | 'rejected' | 'unsupported' | 'engine';
 
 /** Where pairing with a new phone stands. */
 export type PairingState =
   /** The engine is loading and making a code. */
   | { kind: 'starting' }
   /** The code is on screen, waiting for the phone to scan it. */
-  | { kind: 'waiting'; qr: QrCode; issuedAt: number; expiresAt: number }
+  | {
+      kind: 'waiting';
+      qr: QrCode;
+      issuedAt: number;
+      expiresAt: number;
+      /** The code's text and signaling room, kept on the drawn code for end-to-end tests. */
+      invite?: string;
+      room?: string;
+    }
   /** The phone scanned the code; the beam is opening. */
   | { kind: 'connecting' }
   /**

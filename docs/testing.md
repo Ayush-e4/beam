@@ -154,6 +154,19 @@ a message with a one-time code. The phone's screen must be on and unlocked.
   large-file streaming to disk, clipboard.
 - ESLint + Prettier, TypeScript strict mode.
 
+The web app runs the engine in a worker and imports it from `web/src/engine/pkg`, which
+`tools/build-web-engine.sh` builds (`npm run engine --workspace web`). Build it before
+`npm run dev`, `typecheck` or `build` in `web/`, and again after changing the engine; the `web`
+CI workflow does the same before its checks. The pairing screen reaches the signaling service
+at `VITE_SIGNAL_URL`, or `ws://localhost:8787` in development (`npx wrangler dev` in `signal/`).
+
+`tools/web-app-test.sh` (CI job `app` in the `web` workflow) pairs the real app with the phone
+app's engine (`browser_pairing_peer`) in headless Chromium, through the signaling service under
+Wrangler (`web/e2e/pairing.e2e.mjs`). The app shows a code; the peer reads it off the page and
+posts its sealed offer in the code's room; both must show the same verification code, the app
+must suggest the phone's own name, trust it under the name typed in, and still know it after a
+reload. In development, `/?preview` shows every screen and state with sample data instead.
+
 ### Website (Next.js)
 
 - Playwright smoke tests for pages, plus Lighthouse checks for performance and accessibility.

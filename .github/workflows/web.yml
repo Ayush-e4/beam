@@ -2,10 +2,10 @@ name: Web (React, Next.js, Worker)
 
 on:
   pull_request:
-    paths-ignore: ['android/**', 'core/**', 'docs/**', '*.md']
+    paths-ignore: ['android/**', 'docs/**', '*.md']
   push:
     branches: [master]
-    paths-ignore: ['android/**', 'core/**', 'docs/**', '*.md']
+    paths-ignore: ['android/**', 'docs/**', '*.md']
 
 permissions:
   contents: read
@@ -22,12 +22,28 @@ jobs:
       WRANGLER_SEND_METRICS: false
     steps:
       - uses: actions/checkout@v7
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+          key: web
+      - uses: taiki-e/install-action@v2
+        with:
+          # Must match the wasm-bindgen crate in core/Cargo.lock; the build script checks.
+          tool: wasm-bindgen-cli@0.2.130
+      - name: Use clang for the C parts (ring, zstd)
+        run: |
+          echo "CC_wasm32_unknown_unknown=clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_unknown_unknown=$(command -v llvm-ar || ls /usr/bin/llvm-ar-* | sort -V | tail -1)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Install
         run: npm ci
+      - name: Build the engine for the web app
+        run: tools/build-web-engine.sh
       - name: Format
         run: npm run format:check
       - name: Lint
@@ -38,3 +54,36 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  app:
+    # The real web app pairs with the phone app's engine in headless Chromium, through the
+    # signaling service run locally by Wrangler.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+          key: web-app
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+      - name: Use clang for the C parts (ring, zstd)
+        run: |
+          echo "CC_wasm32_unknown_unknown=clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_unknown_unknown=$(command -v llvm-ar || ls /usr/bin/llvm-ar-* | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install Node packages and Chromium
+        run: |
+          npm ci
+          npx playwright-core install --with-deps chromium
+      - name: Pair the web app with the phone app's engine
+        run: tools/web-app-test.sh

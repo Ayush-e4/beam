@@ -37,3 +37,6 @@ coverage/
 out/
 next-env.d.ts
 *.tsbuildinfo
+
+# The engine built for the web app (tools/build-web-engine.sh)
+web/src/engine/pkg/
