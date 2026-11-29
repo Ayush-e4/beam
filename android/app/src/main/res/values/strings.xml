@@ -9,6 +9,7 @@
 
     <!-- Home -->
     <string name="home_no_computer">No computer yet</string>
+    <string name="home_this_phone">This phone</string>
     <string name="home_linked_note">Linked · same Wi-Fi</string>
     <string name="home_not_paired_note">Not paired</string>
     <string name="home_beam_linked">The beam is open between this phone and %1$s.</string>

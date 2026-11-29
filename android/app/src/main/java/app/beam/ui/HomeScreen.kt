@@ -61,6 +61,7 @@ fun HomeScreen(
         BeamStrip(
             lit = computer != null,
             phone = phone,
+            phoneNote = stringResource(R.string.home_this_phone),
             computer = computer ?: stringResource(R.string.home_no_computer),
             computerNote = stringResource(
                 if (computer != null) R.string.home_linked_note else R.string.home_not_paired_note

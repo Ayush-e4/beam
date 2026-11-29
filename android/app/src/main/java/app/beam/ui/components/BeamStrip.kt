@@ -47,6 +47,7 @@ import app.beam.ui.theme.BeamTheme
 fun BeamStrip(
     lit: Boolean,
     phone: String,
+    phoneNote: String,
     computer: String,
     computerNote: String,
     description: String,
@@ -62,15 +63,14 @@ fun BeamStrip(
             Node(BeamIcons.Laptop, dashed = !lit)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Label(phone, BeamTheme.colors.ink, Modifier.weight(1f), TextAlign.Start)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Label(computer, BeamTheme.colors.ink, Modifier, TextAlign.End)
-                Text(
-                    computerNote,
-                    style = BeamTheme.type.readout,
-                    color = if (lit) BeamTheme.colors.laserText else BeamTheme.colors.muted
-                )
-            }
+            Device(phone, phoneNote, BeamTheme.colors.label, Modifier.weight(1f), TextAlign.Start)
+            Device(
+                computer,
+                computerNote,
+                if (lit) BeamTheme.colors.laserText else BeamTheme.colors.label,
+                Modifier.weight(1f),
+                TextAlign.End
+            )
         }
     }
 }
@@ -149,15 +149,32 @@ private fun Node(icon: ImageVector, dashed: Boolean) {
     }
 }
 
+/** A device's name, with a short mono note under it. */
 @Composable
-private fun Label(text: String, color: Color, modifier: Modifier, align: TextAlign) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = align,
-        modifier = modifier
-    )
+private fun Device(
+    name: String,
+    note: String,
+    noteColor: Color,
+    modifier: Modifier,
+    align: TextAlign
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            name,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = align,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            note.uppercase(),
+            style = BeamTheme.type.label,
+            color = noteColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = align,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
