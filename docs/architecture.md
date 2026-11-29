@@ -44,8 +44,9 @@
   apps' providers, never `file:` URIs or Beam's own, so another app can't make Beam send its
   private files.
   `BrowserLinking.start(code)` pairs with a browser's code (serving on `PhoneAddresses`) and
-  gives the sealed offer to post; `PendingLink.await(name)` keeps the browser as a trusted device
-  and adds its link. `ClipLinks.arrivals` reports each item that landed, for the UI.
+  posts the sealed offer; `PendingLink.connect(name)` waits for the browser and returns its
+  verification code, and only once the person says the codes match does `PendingLink.trust(name)`
+  keep the browser as a trusted device and add its link. `ClipLinks.arrivals` reports each item that landed, for the UI.
 - **Discovery:** Network Service Discovery (mDNS) on the LAN, plus QR pairing.
 - **Links:** LAN, Wi-Fi Direct / Wi-Fi Aware, local-only hotspot, internet (WebRTC/QUIC),
   Bluetooth fallback (v1.1), USB network (later).

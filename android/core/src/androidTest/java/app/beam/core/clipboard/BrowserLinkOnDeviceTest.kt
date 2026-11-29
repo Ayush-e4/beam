@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +51,10 @@ class BrowserLinkOnDeviceTest {
             val pending = linking.start(checkNotNull(code))
             Log.i(TAG, "ANNOUNCED")
             val arrivals = async { links.arrivals.take(2).toList() }
-            val browser = withTimeout(STEP_MS) { pending.await("Galaxy S21 FE") }
+            val toCheck = withTimeout(STEP_MS) { pending.connect("Galaxy S21 FE") }
+            Log.i(TAG, "CODE ${toCheck.verificationCode}")
+            assertNull("not trusted before the codes are checked", trusted.all().firstOrNull())
+            val browser = pending.trust(toCheck.name)
             Log.i(TAG, "LINKED ${browser.name}")
             assertNotNull("kept as trusted", trusted.find(browser.publicKey))
 
