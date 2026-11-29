@@ -116,7 +116,8 @@ Chromium on the Mac, over the Wi-Fi they share. The phone (`BrowserLinkOnDeviceT
 ordinary runs) links with the browser's pairing code through `BrowserLinking`, as the app does,
 and posts its sealed offer in the code's room on the signaling service, which the script runs on
 the Mac under Wrangler (the phone reaches it through `adb reverse`); the page waits in that room
-for it, as the web app will. The browser then sends text and a 300 KiB image, and gets back what the phone's focus window sends, including
+for it, as the web app will. Both must show the same verification code, and the phone trusts the
+browser only once it is checked. The browser then sends text and a 300 KiB image, and gets back what the phone's focus window sends, including
 a message with a one-time code. The phone's screen must be on and unlocked.
 
 ### Android app
@@ -140,7 +141,19 @@ a message with a one-time code. The phone's screen must be on and unlocked.
   identity store on top of it, a 64 MiB loopback transfer between two engines, and the
   phone's own hotspot (it opens, gives its name, password and Wi-Fi QR text, and a transfer
   to the phone's address on it arrives).
-- **Compose UI tests** for each screen and key flows (pairing, send, receive, history).
+- **Pairing a computer** (`android/app`): `PairFlowTest` drives the steps with a fake engine
+  (nothing is trusted before the codes match, a computer that never connects times out, each
+  failure gets its own advice); `CameraFallbackTest` covers moving past a back camera that
+  shows no picture. Compose UI tests (`app/src/androidTest`) check the verify, problem and
+  home screens. `connectedDebugAndroidTest` uninstalls the app when it finishes, wiping its
+  keys and trusted computers; on a phone you use, install the APKs with `adb install` and run
+  `adb shell am instrument -w app.beam.test/androidx.test.runner.AndroidJUnitRunner` instead.
+- **Pairing by hand with the web app:** in `signal/`, run the signaling service with
+  `npx wrangler dev --port 8787`; forward it to the phone with `adb reverse tcp:8787 tcp:8787`;
+  and start the web app with `npm run dev --workspace web`. Debug builds of the Android app
+  pair through `ws://127.0.0.1:8787` (`-Pbeam.signalUrl=…` picks another). Open the web app,
+  tap **Pair a computer** on the phone and scan its code; both need the same Wi-Fi.
+- **Compose UI tests** for each screen and key flows (send, receive, history).
 - **Instrumented tests** on emulators for services, permissions and storage.
 - **Real-device test matrix** (manual and scripted over adb): Samsung, Pixel, Xiaomi, OnePlus,
   plus at least one low-end device. Covers Wi-Fi Direct/Aware, phone hotspot, internet
@@ -153,6 +166,19 @@ a message with a one-time code. The phone's screen must be on and unlocked.
 - **Browser tests** (Playwright) on Chromium, Firefox and WebKit: pairing, send, receive,
   large-file streaming to disk, clipboard.
 - ESLint + Prettier, TypeScript strict mode.
+
+The web app runs the engine in a worker and imports it from `web/src/engine/pkg`, which
+`tools/build-web-engine.sh` builds (`npm run engine --workspace web`). Build it before
+`npm run dev`, `typecheck` or `build` in `web/`, and again after changing the engine; the `web`
+CI workflow does the same before its checks. The pairing screen reaches the signaling service
+at `VITE_SIGNAL_URL`, or `ws://localhost:8787` in development (`npx wrangler dev` in `signal/`).
+
+`tools/web-app-test.sh` (CI job `app` in the `web` workflow) pairs the real app with the phone
+app's engine (`browser_pairing_peer`) in headless Chromium, through the signaling service under
+Wrangler (`web/e2e/pairing.e2e.mjs`). The app shows a code; the peer reads it off the page and
+posts its sealed offer in the code's room; both must show the same verification code, the app
+must suggest the phone's own name, trust it under the name typed in, and still know it after a
+reload. In development, `/?preview` shows every screen and state with sample data instead.
 
 ### Website (Next.js)
 

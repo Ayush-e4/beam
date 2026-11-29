@@ -4,17 +4,67 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.beam.core.app.Beam
+import app.beam.core.clipboard.ClipLinks
+import app.beam.pair.PairScreen
+import app.beam.pair.PairViewModel
+import app.beam.pair.phoneName
 import app.beam.ui.HomeScreen
 import app.beam.ui.theme.BeamTheme
+import app.beam.ui.toEngineStatus
 
-/** Single activity hosting the Compose UI. */
+/** Single activity hosting the Compose UI: home, and pairing a computer over it. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val beam = Beam.get(this)
+        val links = ClipLinks.get(this)
+        val phone = phoneName(this)
         setContent {
+            val state by beam.state.collectAsStateWithLifecycle()
+            val linked by links.linked.collectAsStateWithLifecycle()
+            val pairing: PairViewModel = viewModel()
+            var pairingOpen by rememberSaveable { mutableStateOf(false) }
+            val names = remember(linked) { linked.map { it.name } }
             BeamTheme {
-                HomeScreen()
+                Box(
+                    Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
+                ) {
+                    if (pairingOpen) {
+                        PairScreen(
+                            flow = pairing.flow,
+                            onRetryStart = beam::retry,
+                            onDone = {
+                                pairing.end()
+                                pairingOpen = false
+                            }
+                        )
+                    } else {
+                        HomeScreen(
+                            status = state.toEngineStatus(),
+                            phone = phone,
+                            linked = names,
+                            onPair = {
+                                pairing.begin()
+                                pairingOpen = true
+                            },
+                            onRetry = beam::retry
+                        )
+                    }
+                }
             }
         }
     }

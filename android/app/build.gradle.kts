@@ -23,9 +23,18 @@ android {
         // Only the ABIs :core builds the engine for; JNA alone ships more, which would install
         // on devices where the engine is missing.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where phones and browsers meet to pair. `-Pbeam.signalUrl=wss://…` sets it; debug
+        // builds default to a local service on the Mac, reached through `adb reverse`.
+        buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("")}\"")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("ws://127.0.0.1:8787")}\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -38,6 +47,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -45,6 +55,18 @@ android {
         abortOnError = true
         checkDependencies = true
     }
+}
+
+/** The signaling service from `-Pbeam.signalUrl`, else [fallback]. */
+fun signalUrl(fallback: String): String =
+    providers.gradleProperty("beam.signalUrl").orNull ?: fallback
+
+/** The web's design tokens, which the Compose theme mirrors (checked by BeamColorsTest). */
+val designTokens: File = rootProject.file("../packages/ui/src/tokens.ts")
+
+tasks.withType<Test>().configureEach {
+    inputs.file(designTokens).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("beam.designTokens", designTokens.path)
 }
 
 kotlin {
@@ -63,7 +85,19 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.compose)
+    implementation(libs.zxing.cpp)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

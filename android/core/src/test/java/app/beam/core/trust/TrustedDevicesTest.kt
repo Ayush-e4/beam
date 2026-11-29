@@ -1,6 +1,8 @@
 package app.beam.core.trust
 
 import app.beam.core.SessionCipher
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -84,9 +86,33 @@ class TrustedDevicesTest {
     }
 
     @Test
+    fun `a file from before device kinds is read as browsers`() {
+        // Format 2: the same record without its kind, written by the pairing screens.
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.writeByte(2)
+            out.writeInt(1)
+            out.writeUTF("browser-1")
+            out.writeShort(32)
+            out.write(ByteArray(32) { 7 })
+            out.writeUTF("Chrome on Mac")
+            out.writeUTF(SessionCipher.CHA_CHA_POLY.name)
+            out.writeShort(32)
+            out.write(ByteArray(32) { 9 })
+            out.writeLong(42)
+        }
+        file.parentFile?.mkdirs()
+        file.writeBytes(bytes.toByteArray())
+
+        val kept = TrustedDevices(file).browsers().single()
+        assertEquals("Chrome on Mac" to DeviceKind.BROWSER, kept.name to kept.kind)
+        assertEquals(SessionCipher.CHA_CHA_POLY, kept.cipher)
+    }
+
+    @Test
     fun `an older file format is an error`() {
         TrustedDevices(file).add(device(1))
-        file.writeBytes(file.readBytes().also { it[0] = 2 })
+        file.writeBytes(file.readBytes().also { it[0] = 1 })
         assertThrows(IOException::class.java) { TrustedDevices(file).all() }
     }
 

@@ -10,3 +10,4 @@ core/
 package-lock.json
 out/
 *.tsbuildinfo
+web/src/engine/pkg/

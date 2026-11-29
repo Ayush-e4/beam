@@ -98,6 +98,7 @@ try {
       const connection = await beam.BeamConnection.establish(handshake, stream.readable, stream.writable);
       const phone = await connection.introduce('Chrome on Mac', globalThis.identity.discoveryKey);
       globalThis.phoneKey = phone.publicKey;
+      const code = connection.verificationCode;
       const link = connection.link();
       const started = performance.now();
       await link.sendText('from the Mac', false);
@@ -107,7 +108,7 @@ try {
       const ms = Math.round(performance.now() - started);
       link.stop();
       await new Promise((resolve) => setTimeout(resolve, 500));
-      return { address: connectedTo, phone: phone.name, first: first?.text, second: { text: second?.text, code: second?.code, sensitive: second?.sensitive }, ms };
+      return { address: connectedTo, phone: phone.name, code, first: first?.text, second: { text: second?.text, code: second?.code, sensitive: second?.sensitive }, ms };
     } catch (error) {
       return { failed: `${error.name}/${error.category ?? '-'}: ${error.message} (offered ${offer.addresses.join(', ')})` };
     } finally {
@@ -115,7 +116,8 @@ try {
     }
   });
   check(!result.failed, result.failed ?? `linked with ${result.phone} at ${result.address}`);
-  check((await log.line('LINKED ')) === 'Chrome on Mac', 'the phone knows the browser by name');
+  check((await log.line('CODE ')) === result.code, `both show the verification code ${result.code}`);
+  check((await log.line('LINKED ')) === 'Chrome on Mac', 'the phone trusts the browser once the codes are checked');
   check((await log.line('GOT ')).length > 0, 'the phone got the text and the image');
   check(result.first === 'from the phone', 'the phone\'s clipboard reaches the Mac');
   check(result.second.code === '482913' && result.second.sensitive === false, 'a code in a message arrives with the code found');

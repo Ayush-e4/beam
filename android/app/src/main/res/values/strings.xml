@@ -1,6 +1,110 @@
 <resources>
     <string name="app_name">Beam</string>
-    <string name="home_title">Beam</string>
-    <string name="home_subtitle">Send anything to any device. Fast, private, no cables.</string>
+    <string name="app_wordmark">beam</string>
+
+    <!-- Shared actions -->
+    <string name="action_back">Back</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_scan_again">Scan again</string>
+
+    <!-- Home -->
+    <string name="home_no_computer">No computer yet</string>
+    <string name="home_this_phone">This phone</string>
+    <string name="home_linked_note">Linked · same Wi-Fi</string>
+    <string name="home_not_paired_note">Not paired</string>
+    <string name="home_beam_linked">The beam is open between this phone and %1$s.</string>
+    <string name="home_beam_off">No beam yet: this phone isn\'t linked with a computer.</string>
+    <string name="home_eyebrow_linked">Clipboard linked</string>
+    <string name="home_eyebrow_off">Getting started</string>
+    <string name="home_headline_linked">The beam is open.</string>
+    <string name="home_headline_off">Nothing linked yet.</string>
+    <string name="home_body_linked">What you copy here lands on %1$s, and what you copy there lands here.</string>
+    <string name="home_body_off">Pair your computer once, then what you copy on one lands on the other. Open Beam in the computer\'s browser first.</string>
+    <string name="home_pair">Pair a computer</string>
+    <string name="home_pair_another">Pair another computer</string>
+    <string name="home_startup_label">Startup</string>
     <string name="home_engine_version">Engine %1$s · protocol %2$d.%3$d</string>
+    <string name="home_starting">Starting…</string>
+    <string name="home_ready">This phone · %1$s</string>
+    <string name="home_identity_replaced">This phone has a new identity, so devices paired before need to pair again.</string>
+    <string name="home_problem_keystore">Beam couldn\'t use Android\'s secure key storage.</string>
+    <string name="home_problem_storage">Beam couldn\'t save its files. Free up some space, then try again.</string>
+    <string name="home_problem_engine">Beam\'s engine couldn\'t start.</string>
+    <string name="home_problem_unexpected">Something went wrong while starting Beam.</string>
+    <string name="home_retry">Try again</string>
+
+    <!-- Pairing: shared -->
+    <string name="pair_title">Pair a computer</string>
+    <string name="pair_step">%1$d / %2$d</string>
+
+    <!-- Pairing, step 1: scan -->
+    <string name="scan_eyebrow">Scan the code</string>
+    <string name="scan_headline">Lock on.</string>
+    <string name="scan_body">Open Beam in your computer\'s browser, then point the camera at the code on its screen.</string>
+    <string name="scan_viewfinder">Camera viewfinder</string>
+    <string name="scan_status_looking">Looking for a code</string>
+    <string name="scan_status_locking">Code found · locking on</string>
+    <string name="scan_status_not_beam">That isn\'t a Beam code</string>
+    <string name="scan_status_no_camera">The camera didn\'t start</string>
+    <string name="scan_status_trying">Trying another camera</string>
+    <string name="scan_status_no_picture">No picture from the camera</string>
+    <string name="scan_switch_camera">Switch camera</string>
+    <string name="scan_torch">Torch</string>
+    <string name="scan_privacy">The camera only reads Beam codes and keeps no picture. Nothing is shared until you check the match.</string>
+    <string name="scan_how">How pairing works</string>
+    <string name="scan_camera_title">Beam needs the camera to scan</string>
+    <string name="scan_camera_body">It only reads Beam codes and never keeps a picture.</string>
+    <string name="scan_camera_allow">Allow camera</string>
+
+    <!-- How pairing works -->
+    <string name="how_eyebrow">Pairing</string>
+    <string name="how_title">How pairing works</string>
+    <string name="how_step_1">Your computer shows a code in its browser.</string>
+    <string name="how_step_2">This phone reads it and tells the computer where to find it, sealed so that only that computer can read it.</string>
+    <string name="how_step_3">Both screens show the same six digits. If they match, nobody is in between, and the beam opens.</string>
+    <string name="how_private">Everything then goes straight between the two devices over your Wi-Fi. Beam has no account and keeps no copy.</string>
+
+    <!-- Pairing, step 2: check the code -->
+    <string name="verify_cancel">Cancel pairing</string>
+    <string name="verify_beam">Locked beam between this phone and %1$s</string>
+    <string name="verify_eyebrow">Check the code</string>
+    <string name="verify_headline">Locked on.</string>
+    <string name="verify_body">%1$s shows this code too. If they match, nobody is in between.</string>
+    <string name="verify_code_label">Verification code</string>
+    <string name="verify_code_spoken">Verification code: %1$s</string>
+    <string name="verify_name_label">Name this computer</string>
+    <string name="verify_name_hint">Only this phone sees this name.</string>
+    <string name="verify_open">Open the beam</string>
+    <string name="verify_opening">Opening the beam…</string>
+    <string name="verify_mismatch">The codes don\'t match</string>
+
+    <!-- Pairing problems -->
+    <string name="problem_unavailable_label">Pairing · not set up</string>
+    <string name="problem_unavailable_title">Pairing isn\'t in this build yet</string>
+    <string name="problem_unavailable_body">This build of Beam has no pairing service for meeting computers.</string>
+    <string name="problem_not_started_label">Startup</string>
+    <string name="problem_not_started_title">Beam couldn\'t start</string>
+    <string name="problem_not_started_body">Something on this phone stopped Beam from starting. Your trusted computers are still saved. Try again in a moment.</string>
+    <string name="problem_no_wifi_label">No Wi-Fi</string>
+    <string name="problem_no_wifi_title">Join Wi-Fi to open the beam</string>
+    <string name="problem_no_wifi_body">For now this phone and your computer need to be on the same Wi-Fi.</string>
+    <string name="problem_no_wifi_action">Open Wi-Fi settings</string>
+    <string name="problem_bad_code_label">Pairing · unreadable code</string>
+    <string name="problem_bad_code_title">That code didn\'t work</string>
+    <string name="problem_bad_code_body">It may be damaged, or from a different version of Beam. Show a new code on your computer, then scan again.</string>
+    <string name="problem_service_label">Pairing · no answer</string>
+    <string name="problem_service_title">Couldn\'t reach Beam\'s pairing service</string>
+    <string name="problem_service_body">Check that this phone is online. If the code on your computer has expired, show a new one, then scan again.</string>
+    <string name="problem_unreachable_label">Searching · 0:30</string>
+    <string name="problem_unreachable_title">Can\'t reach your computer</string>
+    <string name="problem_unreachable_body">Keep Beam open in the browser on your computer, on the same Wi-Fi as this phone. Turn off any VPN on this phone.</string>
+    <string name="problem_mismatch_label">Pairing · stopped</string>
+    <string name="problem_mismatch_title">Pairing stopped</string>
+    <string name="problem_mismatch_body">Codes that don\'t match can mean another device is in between, so nothing was shared. Show a new code on your computer, then scan again.</string>
+    <string name="problem_storage_label">Storage</string>
+    <string name="problem_storage_title">Beam couldn\'t save this computer</string>
+    <string name="problem_storage_body">Free up some space on this phone, then pair again.</string>
+    <string name="problem_unexpected_label">Pairing</string>
+    <string name="problem_unexpected_title">Something went wrong</string>
+    <string name="problem_unexpected_body">Pairing stopped unexpectedly. Show a new code on your computer, then scan again.</string>
 </resources>

@@ -1,0 +1,52 @@
+/* The line under the code: what is happening, time left, and a way to start over. */
+.qr-panel__footer {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qr-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.qr-panel__headline {
+  font-weight: 600;
+}
+
+.qr-panel__hint {
+  font-size: 13px;
+  color: var(--beam-color-muted);
+}
+
+.qr-panel__track {
+  position: relative;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--beam-color-hairline);
+}
+
+.qr-panel__fill {
+  display: block;
+  height: 100%;
+  background: var(--beam-color-laser);
+  transition: width 1s linear;
+}
+
+.qr-panel__track--busy {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-laser) 0,
+    var(--beam-color-laser) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: beam-march 0.5s linear infinite;
+}

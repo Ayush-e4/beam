@@ -123,12 +123,13 @@ class TrustedDevices(
         if (!file.exists()) return emptyList()
         try {
             DataInputStream(ByteArrayInputStream(file.readBytes())).use { input ->
-                if (input.readByte() !=
-                    FORMAT_VERSION
-                ) {
-                    throw IOException("unknown trusted-devices format")
+                val format = input.readByte()
+                if (format != FORMAT_VERSION && format != BROWSERS_ONLY_FORMAT) {
+                    throw IOException("unknown trusted-devices format $format")
                 }
-                return List(input.readInt()) { input.readDevice() }
+                return List(input.readInt()) {
+                    input.readDevice(hasKind = format == FORMAT_VERSION)
+                }
             }
         } catch (e: EOFException) {
             throw IOException("trusted-devices file is truncated", e)
@@ -158,7 +159,7 @@ class TrustedDevices(
         writeUTF(device.kind.name)
     }
 
-    private fun DataInputStream.readDevice(): TrustedDevice {
+    private fun DataInputStream.readDevice(hasKind: Boolean): TrustedDevice {
         val deviceId = readUTF()
         val key = ByteArray(readUnsignedShort()).also { readFully(it) }
         val name = readUTF()
@@ -168,17 +169,22 @@ class TrustedDevices(
                 ?: throw IOException("unknown cipher \"$cipherName\" in trusted-devices file")
         val discoveryKey = ByteArray(readUnsignedShort()).also { readFully(it) }
         val pairedAt = readLong()
-        val kindName = readUTF()
-        val kind =
-            DeviceKind.entries.firstOrNull { it.name == kindName }
-                ?: throw IOException("unknown device kind \"$kindName\" in trusted-devices file")
+        val kind = if (hasKind) readKind() else DeviceKind.BROWSER
         return TrustedDevice(deviceId, key, name, cipher, discoveryKey, pairedAt, kind)
     }
 
+    private fun DataInputStream.readKind(): DeviceKind {
+        val name = readUTF()
+        return DeviceKind.entries.firstOrNull { it.name == name }
+            ?: throw IOException("unknown device kind \"$name\" in trusted-devices file")
+    }
+
     companion object {
-        // 2 added the discovery key, 3 the device kind. Nothing shipped with 1 or 2, so they
-        // aren't migrated.
+        // 2 added the discovery key, 3 the device kind. Nothing shipped with 1.
         private const val FORMAT_VERSION: Byte = 3
+
+        /** Written by the app's pairing screens before kinds, which paired browsers only. */
+        private const val BROWSERS_ONLY_FORMAT: Byte = 2
         private const val TAG = "BeamTrust"
 
         /** The app's trusted devices. Not backed up: the identity they trust isn't either. */

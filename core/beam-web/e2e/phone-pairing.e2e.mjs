@@ -1,7 +1,8 @@
 // Pairs headless Chromium with the phone app's engine: `browser_pairing_peer` drives the same
 // `Engine.pairWithBrowser` calls the Android app makes. The browser opens the phone's sealed
 // offer, connects and pairs. A browser that connects with another code first is ignored, the
-// right one pairs, each side learns the other's name and key, and the code is then spent.
+// right one pairs, each side learns the other's name and key, and the code is then spent. The
+// invite also draws as a QR code for the pairing screen.
 // Usage (tools/web-engine-test.sh runs it):
 //   node phone-pairing.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <browser_pairing_peer>
 import { chromium } from 'playwright-core';
@@ -47,13 +48,19 @@ async function pair(page, sealed, impostor) {
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   const page = await openPage(browser, pkgDir);
-  const { text, browserKey } = await page.evaluate(() => {
+  const { text, browserKey, qr } = await page.evaluate(() => {
     const { beam } = globalThis;
     globalThis.identity = beam.Identity.generate();
     globalThis.invite = new beam.Invite(globalThis.identity, 'chacha-poly');
     const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    return { text: globalThis.invite.text(), browserKey: hex(globalThis.identity.publicKey) };
+    const qr = globalThis.invite.qr();
+    return {
+      text: globalThis.invite.text(),
+      browserKey: hex(globalThis.identity.publicKey),
+      qr: { size: qr.size, modules: qr.modules.length, light: qr.modules.every((m) => m <= 1) },
+    };
   });
+  check(qr.size >= 21 && qr.modules === qr.size * qr.size && qr.light, `the code draws as a ${qr.size}×${qr.size} QR code`);
   const peer = startPeer(peerBin, [text]);
   try {
     const phoneKey = await peer.line('PHONE key=');

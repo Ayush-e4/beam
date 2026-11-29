@@ -12,6 +12,7 @@ pub mod opfs_file;
 pub mod opfs_staging;
 mod pairing;
 mod progress;
+mod qr;
 mod receiving;
 mod sending;
 
