@@ -4,6 +4,7 @@ import app.beam.core.BrowserPairing
 import app.beam.core.Engine
 import app.beam.core.PairedDevice
 import app.beam.core.network.PhoneAddresses
+import app.beam.core.trust.DeviceKind
 import app.beam.core.trust.TrustedDevice
 import app.beam.core.trust.TrustedDevices
 
@@ -84,7 +85,8 @@ class PendingLink internal constructor(
      */
     suspend fun trust(name: String): LinkedDevice {
         val paired = checkNotNull(browser) { "no browser has connected yet" }
-        trusted.add(TrustedDevice.from(paired.copy(name = name), System.currentTimeMillis()))
+        val now = System.currentTimeMillis()
+        trusted.add(TrustedDevice.from(paired.copy(name = name), now, DeviceKind.BROWSER))
         val link = pairing.link()
         done = true
         pairing.close() // the link keeps the server it needs
