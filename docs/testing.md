@@ -116,7 +116,8 @@ Chromium on the Mac, over the Wi-Fi they share. The phone (`BrowserLinkOnDeviceT
 ordinary runs) links with the browser's pairing code through `BrowserLinking`, as the app does,
 and posts its sealed offer in the code's room on the signaling service, which the script runs on
 the Mac under Wrangler (the phone reaches it through `adb reverse`); the page waits in that room
-for it, as the web app will. The browser then sends text and a 300 KiB image, and gets back what the phone's focus window sends, including
+for it, as the web app will. Both must show the same verification code, and the phone trusts the
+browser only once it is checked. The browser then sends text and a 300 KiB image, and gets back what the phone's focus window sends, including
 a message with a one-time code. The phone's screen must be on and unlocked.
 
 ### Android app
