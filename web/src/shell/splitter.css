@@ -1,0 +1,111 @@
+.splitter {
+  position: relative;
+  flex: 0 0 272px;
+  min-height: 300px;
+}
+
+.splitter__title {
+  position: absolute;
+  left: 100px;
+  top: 6px;
+}
+
+.splitter__drawing {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.splitter__later path {
+  stroke: var(--beam-color-border-strong);
+  stroke-width: 1.5;
+}
+
+.splitter__later circle {
+  fill: var(--beam-color-paper);
+  stroke: var(--beam-color-border-strong);
+  stroke-width: 1.5;
+}
+
+.splitter__branch {
+  stroke: var(--beam-color-border-strong);
+  stroke-width: 2;
+  transition: stroke var(--beam-duration-slow) var(--beam-easing-out);
+}
+
+.splitter__on circle {
+  fill: var(--beam-color-border-strong);
+}
+
+.splitter--live .splitter__branch {
+  stroke: var(--beam-color-laser);
+}
+
+.splitter--live .splitter__glow {
+  stroke-opacity: 0.16;
+}
+
+.splitter--live .splitter__on circle {
+  fill: var(--beam-color-laser);
+}
+
+.splitter__glow {
+  stroke: var(--beam-color-laser);
+  stroke-opacity: 0;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.splitter__bead {
+  stroke: var(--beam-color-bead);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 12 128;
+  animation: beam-dash 2s linear infinite;
+}
+
+.splitter__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.splitter__items li {
+  position: absolute;
+  left: 88px;
+  right: 14px;
+  height: 44px;
+}
+
+.splitter__item {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: var(--beam-radius-sm);
+  color: var(--beam-color-ink);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--beam-duration-fast) var(--beam-easing-out);
+}
+
+a.splitter__item:hover {
+  background: var(--beam-color-ground);
+}
+
+.splitter__item[aria-current='page'] {
+  background: var(--beam-color-laser-tint);
+  font-weight: 600;
+}
+
+.splitter__item--later {
+  color: var(--beam-color-label);
+}
+
+.splitter__badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--beam-color-laser-text);
+}

@@ -1,0 +1,86 @@
+.confirm {
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.confirm-panel__stage {
+  margin: auto 0 40px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.confirm-panel__node {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-paper);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--beam-color-ink) 6%, transparent);
+}
+
+.confirm-panel__beam {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  background: var(--beam-color-laser);
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--beam-color-laser) 35%, transparent);
+}
+
+.confirm-panel__pulse {
+  position: absolute;
+  inset: 0;
+  animation: beam-travel var(--beam-duration-pulse) linear infinite;
+}
+
+.confirm-panel__pulse::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -1px;
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--beam-color-bead));
+}
+
+.confirm-panel__check {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-laser);
+  color: var(--beam-color-on-laser);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--beam-color-laser) 14%, transparent);
+  animation: beam-enter var(--beam-duration-slow) var(--beam-easing-out);
+}
+
+.confirm-panel__code {
+  font-size: clamp(40px, 6vw, 56px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.confirm-panel__hint {
+  margin-bottom: auto;
+  font-size: 14px;
+  color: var(--beam-color-muted);
+}

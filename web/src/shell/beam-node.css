@@ -1,0 +1,71 @@
+/* The two devices at the ends of the beamline. */
+.node {
+  position: absolute;
+  top: 20px;
+  width: 48px;
+  height: 48px;
+  color: var(--beam-color-ink);
+}
+
+.node--phone {
+  left: var(--beamline-inset);
+}
+
+.node--computer {
+  right: var(--beamline-inset);
+}
+
+.node__body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--beam-radius-full);
+  border: 1px solid var(--beam-color-hairline);
+  background: var(--beam-color-paper);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--beam-color-ink) 6%, transparent);
+}
+
+.node--ghost .node__body {
+  border: 1.5px dashed var(--beam-color-border-strong);
+  box-shadow: none;
+  color: var(--beam-color-label);
+}
+
+.node__ping {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--beam-radius-full);
+  border: 1.5px solid var(--beam-color-laser);
+  animation: beam-ping 2.2s var(--beam-easing-out) infinite;
+}
+
+.node--computer .node__ping {
+  animation-delay: -1.1s;
+}
+
+.node__port {
+  position: absolute;
+  top: 21px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-border-strong);
+}
+
+.node--live .node__port {
+  background: var(--beam-color-laser);
+}
+
+.node--phone .node__port {
+  right: -3px;
+}
+
+.node--computer .node__port {
+  left: -3px;
+}
+
+.node--ghost .node__port {
+  display: none;
+}

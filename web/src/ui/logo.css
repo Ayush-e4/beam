@@ -1,0 +1,30 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo__mark {
+  display: flex;
+  align-items: center;
+}
+
+.logo__dot {
+  width: 11px;
+  height: 11px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-laser);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--beam-color-laser) 14%, transparent);
+}
+
+.logo__tail {
+  width: 22px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--beam-color-laser), transparent);
+}
+
+.logo__word {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}

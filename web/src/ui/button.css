@@ -1,0 +1,70 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--beam-radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--beam-duration-fast) var(--beam-easing-out),
+    background-color var(--beam-duration-fast) var(--beam-easing-out),
+    border-color var(--beam-duration-fast) var(--beam-easing-out);
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: translateY(0);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.button--primary {
+  background: var(--beam-color-ink);
+  color: var(--beam-color-on-ink);
+}
+
+.button--laser {
+  background: var(--beam-color-laser);
+  color: var(--beam-color-on-laser);
+  font-weight: 600;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--beam-color-laser) 28%, transparent);
+}
+
+.button--ghost {
+  background: var(--beam-color-paper);
+  border-color: var(--beam-color-border);
+  color: var(--beam-color-ink);
+}
+
+.button--ghost:hover {
+  border-color: var(--beam-color-control);
+}
+
+.button--icon {
+  padding: 0;
+  width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:hover {
+    transform: none;
+    transition: none;
+  }
+}

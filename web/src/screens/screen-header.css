@@ -1,0 +1,17 @@
+.screen-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.screen-header__title {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.screen-header__lead {
+  max-width: 560px;
+  color: var(--beam-color-text2);
+}

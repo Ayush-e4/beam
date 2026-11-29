@@ -1,0 +1,281 @@
+.qr-panel {
+  flex: 1 1 520px;
+  min-width: 0;
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 32px 28px;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-xl);
+  background-color: var(--beam-color-sunken);
+  background-image: radial-gradient(var(--beam-color-border) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.qr-panel__top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qr-panel__top h2 {
+  font-size: 10.5px;
+}
+
+.qr-panel__top > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qr-panel__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-laser);
+  animation: beam-breathe 1.8s ease-in-out infinite;
+}
+
+.qr-panel__stage {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-panel__phone {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--beam-color-border-strong);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-paper);
+  color: var(--beam-color-label);
+}
+
+.qr-panel__phone .label {
+  position: absolute;
+  left: 50%;
+  top: 60px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.qr-panel__beam {
+  flex: 1;
+  min-width: 36px;
+  max-width: 150px;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-laser) 0,
+    var(--beam-color-laser) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: beam-march 0.5s linear infinite;
+}
+
+.qr-panel--starting .qr-panel__beam,
+.qr-panel--failed .qr-panel__beam {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-border-strong) 0,
+    var(--beam-color-border-strong) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  animation: none;
+}
+
+.qr-panel--connecting .qr-panel__beam {
+  background: var(--beam-color-laser);
+  animation: none;
+}
+
+.qr-panel--connecting .qr-panel__phone {
+  border: 1px solid var(--beam-color-hairline);
+  color: var(--beam-color-ink);
+}
+
+.qr-panel__target {
+  position: relative;
+  flex: 0 1 312px;
+  min-width: 190px;
+  aspect-ratio: 1;
+  margin: 36px 36px 36px 0;
+}
+
+.qr-panel__ring {
+  position: absolute;
+  inset: -11%;
+  border: 1px dashed var(--beam-color-border-strong);
+  border-radius: var(--beam-radius-full);
+  animation: beam-rotate 40s linear infinite;
+}
+
+.qr-panel__ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-laser);
+}
+
+.qr-panel__brackets {
+  position: absolute;
+  inset: 0;
+  animation: beam-lock 2.4s ease-in-out infinite;
+}
+
+.qr-panel--connecting .qr-panel__brackets,
+.qr-panel--failed .qr-panel__brackets {
+  animation: none;
+}
+
+.qr-panel__brackets span {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid var(--beam-color-laser);
+}
+
+.qr-panel--failed .qr-panel__brackets span {
+  border-color: var(--beam-color-border-strong);
+}
+
+.qr-panel__brackets span:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 8px;
+}
+
+.qr-panel__brackets span:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: 8px;
+}
+
+.qr-panel__brackets span:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 8px;
+}
+
+.qr-panel__brackets span:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 8px;
+}
+
+/* The code always sits on white: scanners need dark modules on a light ground. */
+.qr-panel__card {
+  position: absolute;
+  inset: 9%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-lg);
+  background: #ffffff;
+  color: #0c0d10;
+  box-shadow:
+    0 1px 2px rgb(12 13 16 / 5%),
+    0 18px 40px rgb(12 13 16 / 8%);
+}
+
+.qr-panel__code {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qr-panel__scan {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 7%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--beam-color-laser);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--beam-color-laser) 55%, transparent);
+  animation: beam-scan 2.4s ease-in-out infinite alternate;
+}
+
+.qr-panel__skeleton {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--beam-radius-sm);
+  background: linear-gradient(90deg, #f1f2f4 25%, #e6e8ec 50%, #f1f2f4 75%) 0 0 / 200% 100%;
+  animation: beam-shimmer 1.4s linear infinite;
+}
+
+.qr-panel__found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: beam-enter var(--beam-duration-normal) var(--beam-easing-out);
+}
+
+.qr-panel__problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: #0c0d10;
+}
+
+.qr-panel__problem svg {
+  color: #b42318;
+}
+
+.qr-panel__problem-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.qr-panel__problem-detail {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #5c6270;
+}
+
+@media (max-width: 759px) {
+  .qr-panel {
+    min-height: 0;
+    padding: 20px 16px 24px;
+    border-radius: var(--beam-radius-lg);
+  }
+
+  /* No room for the phone beside the code: the code gets the whole width. */
+  .qr-panel__phone,
+  .qr-panel__beam {
+    display: none;
+  }
+
+  .qr-panel__target {
+    flex-basis: 260px;
+    margin: 32px auto;
+  }
+}

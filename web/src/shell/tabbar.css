@@ -1,0 +1,60 @@
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    padding: 0 8px env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--beam-color-paper) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--beam-color-hairline);
+  }
+
+  .tabbar__tab {
+    position: relative;
+    flex: 1;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--beam-color-label);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* The beam segment above each tab; lit above the open one. */
+  .tabbar__tab::before {
+    content: '';
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background-color var(--beam-duration-normal) var(--beam-easing-out);
+  }
+
+  .tabbar__tab[aria-current='page'] {
+    color: var(--beam-color-ink);
+    font-weight: 600;
+  }
+
+  .tabbar__tab[aria-current='page']::before {
+    background: var(--beam-color-border-strong);
+  }
+
+  .tabbar--live .tabbar__tab[aria-current='page']::before {
+    background: var(--beam-color-laser);
+    box-shadow: 0 0 10px 1px color-mix(in srgb, var(--beam-color-laser) 45%, transparent);
+  }
+}

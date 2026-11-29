@@ -1,0 +1,105 @@
+/*
+ * Every animation carries the `motion` class, so one rule stills them all: the system's
+ * reduced-motion setting, or `<html data-motion="off">` from the in-app switch.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .motion {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion='off'] .motion {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Moves a track as wide as the beam across it; the pulse rides on the track's right end. */
+@keyframes beam-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes beam-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes beam-march {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 16px 0;
+  }
+}
+
+@keyframes beam-dash {
+  from {
+    stroke-dashoffset: 140;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes beam-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes beam-scan {
+  from {
+    top: 7%;
+  }
+  to {
+    top: 93%;
+  }
+}
+
+@keyframes beam-lock {
+  0%,
+  100% {
+    transform: scale(1.05);
+  }
+  50% {
+    transform: scale(1);
+  }
+}
+
+@keyframes beam-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes beam-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes beam-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
