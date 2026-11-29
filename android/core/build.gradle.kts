@@ -9,6 +9,9 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+/** The signaling Worker in `signal/`, deployed with `wrangler deploy` (docs/deploy.md). */
+val deployedSignalUrl = "wss://beam-signal.frisbee.workers.dev"
+
 /** The signaling service from `-Pbeam.signalUrl`, else [fallback]. */
 fun signalUrl(fallback: String): String =
     providers.gradleProperty("beam.signalUrl").orNull ?: fallback
@@ -42,8 +45,9 @@ android {
         consumerProguardFiles("consumer-rules.pro")
 
         // Where phones and browsers meet (`signal/`). `-Pbeam.signalUrl=wss://…` sets it;
-        // debug builds default to a local service on the Mac, reached through `adb reverse`.
-        buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("")}\"")
+        // release builds default to the deployed Worker, debug builds to a local one on the
+        // Mac, reached through `adb reverse`.
+        buildConfigField("String", "SIGNAL_URL", "\"${signalUrl(deployedSignalUrl)}\"")
     }
 
     buildTypes {

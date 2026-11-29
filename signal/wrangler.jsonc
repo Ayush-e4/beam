@@ -3,7 +3,9 @@
     "name": "beam-signal",
     "main": "src/index.ts",
     "compatibility_date": "2026-11-24",
-    "observability": { "enabled": true },
+    // Beam's own error lines are kept (a few days, on Cloudflare); per-request logs, which
+    // would record every room a device joins, are off.
+    "observability": { "enabled": true, "logs": { "invocation_logs": false } },
     "durable_objects": {
         "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
     },
