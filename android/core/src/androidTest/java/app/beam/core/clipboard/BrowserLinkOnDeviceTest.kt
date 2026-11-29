@@ -14,11 +14,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -109,7 +110,8 @@ class BrowserLinkOnDeviceTest {
                 assertFalse("let go", meetings.waiting.value)
                 Log.i(TAG, "DONE")
             } finally {
-                scope.cancel()
+                // Let the meetings wind down before the engine they use is closed.
+                scope.coroutineContext.job.cancelAndJoin()
             }
         }
         root.deleteRecursively()
