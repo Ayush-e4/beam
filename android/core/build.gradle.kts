@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+/** The signaling service from `-Pbeam.signalUrl`, else [fallback]. */
+fun signalUrl(fallback: String): String =
+    providers.gradleProperty("beam.signalUrl").orNull ?: fallback
+
 /** The Rust workspace, next to the Android project. */
 val rustWorkspace: Directory = rootProject.layout.projectDirectory.dir("../core")
 
@@ -36,6 +40,20 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+
+        // Where phones and browsers meet (`signal/`). `-Pbeam.signalUrl=wss://…` sets it;
+        // debug builds default to a local service on the Mac, reached through `adb reverse`.
+        buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("")}\"")
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("ws://127.0.0.1:8787")}\"")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     lint {

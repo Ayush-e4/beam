@@ -7,6 +7,10 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import java.net.InetAddress
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Finds the network a nearby device's address is on, as a `Network.getNetworkHandle()`. */
 fun interface NetworkFinder {
@@ -36,6 +40,13 @@ class LocalNetworks(context: Context) : NetworkFinder {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val links = HashMap<Network, LinkProperties>()
     private var callback: ConnectivityManager.NetworkCallback? = null
+    private val changed = MutableStateFlow(0)
+
+    /**
+     * Goes up each time a local network comes, goes or changes its addresses, so offers
+     * that carry this phone's addresses can be made again.
+     */
+    val changes: StateFlow<Int> = changed.asStateFlow()
 
     /** Starts following the networks; call [stop] when nearby devices no longer matter. */
     @Synchronized
@@ -74,11 +85,13 @@ class LocalNetworks(context: Context) : NetworkFinder {
 
     private inner class Follow : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
-            synchronized(this@LocalNetworks) { links[network] = properties }
+            val before = synchronized(this@LocalNetworks) { links.put(network, properties) }
+            if (before?.linkAddresses != properties.linkAddresses) changed.update { it + 1 }
         }
 
         override fun onLost(network: Network) {
             synchronized(this@LocalNetworks) { links.remove(network) }
+            changed.update { it + 1 }
         }
     }
 }

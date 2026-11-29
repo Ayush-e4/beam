@@ -10,8 +10,13 @@
     <!-- Home -->
     <string name="home_no_computer">No computer yet</string>
     <string name="home_this_phone">This phone</string>
-    <string name="home_linked_note">Linked · same Wi-Fi</string>
+    <string name="home_linked_note">Linked · Wi-Fi</string>
     <string name="home_not_paired_note">Not paired</string>
+    <string name="home_searching_note">Searching</string>
+    <string name="home_beam_searching">Looking for %1$s.</string>
+    <string name="home_eyebrow_searching">Looking for your computer</string>
+    <string name="home_headline_searching">Opening the beam…</string>
+    <string name="home_body_searching">Open Beam in the browser on %1$s, on the same Wi-Fi as this phone. The beam opens by itself.</string>
     <string name="home_beam_linked">The beam is open between this phone and %1$s.</string>
     <string name="home_beam_off">No beam yet: this phone isn\'t linked with a computer.</string>
     <string name="home_eyebrow_linked">Clipboard linked</string>

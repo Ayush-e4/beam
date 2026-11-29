@@ -17,11 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.beam.core.app.Beam
+import app.beam.core.app.StartupState
 import app.beam.core.clipboard.ClipLinks
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.pair.phoneName
 import app.beam.ui.HomeScreen
+import app.beam.ui.meetNewlyTrustedBrowser
+import app.beam.ui.meetTrustedBrowsersWhileStarted
+import app.beam.ui.searchingFor
 import app.beam.ui.theme.BeamTheme
 import app.beam.ui.toEngineStatus
 
@@ -33,12 +37,15 @@ class MainActivity : ComponentActivity() {
         val beam = Beam.get(this)
         val links = ClipLinks.get(this)
         val phone = phoneName(this)
+        meetTrustedBrowsersWhileStarted(beam)
         setContent {
             val state by beam.state.collectAsStateWithLifecycle()
             val linked by links.linked.collectAsStateWithLifecycle()
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             val names = remember(linked) { linked.map { it.name } }
+            val parts = (state as? StartupState.Ready)?.value
+            val searching = searchingFor(parts, linked.size, refresh = pairingOpen)
             BeamTheme {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
@@ -47,9 +54,10 @@ class MainActivity : ComponentActivity() {
                         PairScreen(
                             flow = pairing.flow,
                             onRetryStart = beam::retry,
-                            onDone = {
+                            onDone = { paired ->
                                 pairing.end()
                                 pairingOpen = false
+                                if (paired != null) meetNewlyTrustedBrowser(beam)
                             }
                         )
                     } else {
@@ -57,6 +65,7 @@ class MainActivity : ComponentActivity() {
                             status = state.toEngineStatus(),
                             phone = phone,
                             linked = names,
+                            searchingFor = searching,
                             onPair = {
                                 pairing.begin()
                                 pairingOpen = true

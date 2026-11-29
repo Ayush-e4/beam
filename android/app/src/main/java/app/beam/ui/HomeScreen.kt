@@ -32,101 +32,114 @@ import app.beam.core.app.StartupProblem
 import app.beam.core.versionInfo
 import app.beam.ui.components.BeamButton
 import app.beam.ui.components.BeamButtonKind
+import app.beam.ui.components.BeamState
 import app.beam.ui.components.BeamStrip
 import app.beam.ui.components.Eyebrow
 import app.beam.ui.theme.BeamTheme
 
 /**
  * Home: the beam between this phone and the computer it is linked with, and the way to pair
- * one. [linked] names the computers linked right now.
+ * one. [linked] names the computers linked right now; [searchingFor], a trusted computer the
+ * phone is looking for while none is linked.
  */
 @Composable
 fun HomeScreen(
     status: EngineStatus,
     phone: String,
     linked: List<String>,
+    searchingFor: String?,
     onPair: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     engine: VersionInfo = remember { versionInfo() }
 ) {
-    val computer = linked.firstOrNull()
+    val copy = homeCopy(linked.firstOrNull(), searchingFor)
+    val off = copy.state == BeamState.OFF
     Column(
-        modifier.fillMaxSize().background(
-            BeamTheme.colors.paper
-        ).verticalScroll(rememberScrollState())
+        modifier
+            .fillMaxSize()
+            .background(BeamTheme.colors.paper)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
         Wordmark(Modifier.padding(vertical = 16.dp))
         BeamStrip(
-            lit = computer != null,
+            state = copy.state,
             phone = phone,
             phoneNote = stringResource(R.string.home_this_phone),
-            computer = computer ?: stringResource(R.string.home_no_computer),
-            computerNote = stringResource(
-                if (computer != null) R.string.home_linked_note else R.string.home_not_paired_note
-            ),
-            description = if (computer != null) {
-                stringResource(R.string.home_beam_linked, computer)
-            } else {
-                stringResource(R.string.home_beam_off)
-            },
+            computer = copy.computer,
+            computerNote = stringResource(copy.note),
+            description = copy.description,
             modifier = Modifier.padding(top = 8.dp)
         )
         Column(Modifier.padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Eyebrow(
-                stringResource(
-                    if (computer !=
-                        null
-                    ) {
-                        R.string.home_eyebrow_linked
-                    } else {
-                        R.string.home_eyebrow_off
-                    }
-                ),
-                color = if (computer != null) BeamTheme.colors.laserText else BeamTheme.colors.label
+                stringResource(copy.eyebrow),
+                color = if (off) BeamTheme.colors.label else BeamTheme.colors.laserText
             )
             Text(
-                stringResource(
-                    if (computer !=
-                        null
-                    ) {
-                        R.string.home_headline_linked
-                    } else {
-                        R.string.home_headline_off
-                    }
-                ),
+                stringResource(copy.headline),
                 style = MaterialTheme.typography.displayLarge,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                if (computer != null) {
-                    stringResource(R.string.home_body_linked, computer)
-                } else {
-                    stringResource(R.string.home_body_off)
-                },
+                copy.body,
                 style = MaterialTheme.typography.bodyLarge,
                 color = BeamTheme.colors.text2
             )
         }
         BeamButton(
-            text = stringResource(
-                if (computer !=
-                    null
-                ) {
-                    R.string.home_pair_another
-                } else {
-                    R.string.home_pair
-                }
-            ),
+            text = stringResource(if (off) R.string.home_pair else R.string.home_pair_another),
             onClick = onPair,
-            kind = if (computer != null) BeamButtonKind.Ghost else BeamButtonKind.Laser,
-            arrow = computer == null,
+            kind = if (off) BeamButtonKind.Laser else BeamButtonKind.Ghost,
+            arrow = off,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
         )
         if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))
     }
+}
+
+/** What home says for the state of the beam. */
+private data class HomeCopy(
+    val state: BeamState,
+    val computer: String,
+    @StringRes val note: Int,
+    val description: String,
+    @StringRes val eyebrow: Int,
+    @StringRes val headline: Int,
+    val body: String
+)
+
+@Composable
+private fun homeCopy(linked: String?, searchingFor: String?): HomeCopy = when {
+    linked != null -> HomeCopy(
+        state = BeamState.LINKED,
+        computer = linked,
+        note = R.string.home_linked_note,
+        description = stringResource(R.string.home_beam_linked, linked),
+        eyebrow = R.string.home_eyebrow_linked,
+        headline = R.string.home_headline_linked,
+        body = stringResource(R.string.home_body_linked, linked)
+    )
+    searchingFor != null -> HomeCopy(
+        state = BeamState.SEARCHING,
+        computer = searchingFor,
+        note = R.string.home_searching_note,
+        description = stringResource(R.string.home_beam_searching, searchingFor),
+        eyebrow = R.string.home_eyebrow_searching,
+        headline = R.string.home_headline_searching,
+        body = stringResource(R.string.home_body_searching, searchingFor)
+    )
+    else -> HomeCopy(
+        state = BeamState.OFF,
+        computer = stringResource(R.string.home_no_computer),
+        note = R.string.home_not_paired_note,
+        description = stringResource(R.string.home_beam_off),
+        eyebrow = R.string.home_eyebrow_off,
+        headline = R.string.home_headline_off,
+        body = stringResource(R.string.home_body_off)
+    )
 }
 
 @Composable
@@ -215,6 +228,7 @@ private fun HomeScreenLinkedPreview() {
             status = EngineStatus.Ready("3f9a1c2e7b4d8a6f0e1d2c3b4a596877", replaced = false),
             phone = "Galaxy S21 FE",
             linked = listOf("Chrome on MacBook"),
+            searchingFor = null,
             onPair = {},
             onRetry = {},
             engine = VersionInfo("0.1.0", 1u, 0u)
@@ -230,6 +244,7 @@ private fun HomeScreenFailedPreview() {
             status = EngineStatus.Failed(StartupProblem.STORAGE),
             phone = "Galaxy S21 FE",
             linked = emptyList(),
+            searchingFor = "Chrome on MacBook",
             onPair = {},
             onRetry = {},
             engine = VersionInfo("0.1.0", 1u, 0u)

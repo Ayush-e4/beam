@@ -6,8 +6,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.beam.BuildConfig
 import app.beam.core.app.Beam
+import app.beam.core.app.Signaling
 import app.beam.core.clipboard.BrowserLinking
 
 /** Pairing with a computer, kept across rotations. [begin] when the pairing screen opens. */
@@ -19,11 +19,11 @@ class PairViewModel(application: Application) : AndroidViewModel(application) {
         linker = {
             val parts = beam.parts()
             EngineLinker(
-                BrowserLinking(parts.engine, parts.clipLinks, parts.trusted, BuildConfig.SIGNAL_URL)
+                BrowserLinking(parts.engine, parts.clipLinks, parts.trusted, Signaling.URL)
             )
         },
         phoneName = phoneName(application),
-        available = BuildConfig.SIGNAL_URL.isNotBlank()
+        available = Signaling.available
     )
 
     /** A fresh start, each time the pairing screen opens. */
