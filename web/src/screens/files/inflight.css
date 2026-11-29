@@ -1,0 +1,202 @@
+.inflight {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px;
+}
+
+.inflight__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inflight__top h2 {
+  font-size: 10.5px;
+}
+
+.inflight__icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--beam-color-laser-tint);
+  color: var(--beam-color-laser-text);
+}
+
+.inflight__icon.is-out {
+  background: var(--beam-color-ground);
+  color: var(--beam-color-ink);
+}
+
+.inflight__spacer {
+  flex: 1;
+}
+
+.inflight__numbers {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+
+.inflight__percent {
+  font-size: clamp(56px, 8vw, 84px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.inflight__percent span {
+  font-size: 0.4em;
+  letter-spacing: 0;
+  color: var(--beam-color-label);
+}
+
+.inflight__facts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+.inflight__facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inflight__facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.inflight__track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-sunken);
+  box-shadow: inset 0 0 0 1px var(--beam-color-hairline);
+}
+
+.inflight__fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 8px;
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-laser);
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--beam-color-laser) 40%, transparent);
+  overflow: visible;
+  transition: width var(--beam-duration-normal) linear;
+}
+
+.inflight__glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.inflight__glint::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
+  animation: inflight-glint 1.8s var(--beam-easing-in-out) infinite;
+}
+
+@keyframes inflight-glint {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* The beam's leading edge. */
+.inflight__head {
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 3px solid var(--beam-color-paper);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-bead);
+  box-shadow: 0 0 0 1px var(--beam-color-laser);
+}
+
+.inflight__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inflight__count {
+  font-size: 14px;
+  color: var(--beam-color-text2);
+}
+
+.inflight-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.inflight-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inflight-row__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.inflight-row__name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inflight-row__amount {
+  font-size: 11px;
+  color: var(--beam-color-label);
+}
+
+.inflight-row__track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--beam-color-hairline);
+}
+
+.inflight-row__track span {
+  display: block;
+  height: 100%;
+  background: var(--beam-color-laser);
+}
+
+.inflight-row__direction {
+  font-size: 13px;
+  color: var(--beam-color-muted);
+}

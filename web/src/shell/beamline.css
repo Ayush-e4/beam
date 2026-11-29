@@ -3,6 +3,8 @@
   position: relative;
   flex: none;
   height: 120px;
+  /* The nodes' ping rings grow past the edges; they must not make the page scroll sideways. */
+  overflow-x: clip;
 }
 
 .beamline__ruler {

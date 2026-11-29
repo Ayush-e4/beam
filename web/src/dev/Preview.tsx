@@ -4,6 +4,7 @@ import { App, type AppActions } from '../app/App';
 
 import './preview.css';
 import { SAMPLE_CLIPS } from './clipSamples';
+import { SAMPLE_TRANSFERS } from './fileSamples';
 import { SCENARIOS } from './samples';
 
 const log: AppActions = {
@@ -24,6 +25,23 @@ const log: AppActions = {
     console.warn('preview: send image', image.name);
     return new Promise((resolve) => setTimeout(resolve, 600));
   },
+  sendFiles: (files) => {
+    console.warn('preview: send files', files.length);
+    return Promise.resolve();
+  },
+  cancelTransfer: (id) => {
+    console.warn('preview: cancel', id);
+  },
+  saveTransfer: (id) => {
+    console.warn('preview: save', id);
+    return new Promise((resolve) => setTimeout(resolve, 800));
+  },
+  acceptOffer: () => {
+    console.warn('preview: accept offer');
+  },
+  declineOffer: () => {
+    console.warn('preview: decline offer');
+  },
 };
 
 /** Dev-only: the app in any state, with sample data, picked from a menu in the corner. */
@@ -40,6 +58,8 @@ export default function Preview({ thisDevice }: { thisDevice: string }) {
         link={scenario.link}
         pairing={scenario.pairing}
         clips={scenario.clips ?? SAMPLE_CLIPS}
+        transfers={scenario.transfers ?? SAMPLE_TRANSFERS}
+        offer={scenario.offer ?? null}
         thisDevice={thisDevice}
         actions={log}
       />

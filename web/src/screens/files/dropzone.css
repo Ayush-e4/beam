@@ -1,0 +1,68 @@
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 20px 24px;
+  border: 1.5px dashed var(--beam-color-border-strong);
+  border-radius: var(--beam-radius-lg);
+  background: var(--beam-color-paper);
+  text-align: center;
+  transition:
+    border-color var(--beam-duration-fast) var(--beam-easing-out),
+    background-color var(--beam-duration-fast) var(--beam-easing-out);
+}
+
+.dropzone.is-over {
+  border-color: var(--beam-color-laser);
+  background: var(--beam-color-laser-tint);
+}
+
+.dropzone__art {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+}
+
+.dropzone__ping {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--beam-color-laser);
+  border-radius: var(--beam-radius-full);
+  animation: beam-ping 2.2s var(--beam-easing-out) infinite;
+}
+
+.dropzone__node {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-paper);
+}
+
+.dropzone.is-off .dropzone__node {
+  border: 1.5px dashed var(--beam-color-border-strong);
+  color: var(--beam-color-label);
+}
+
+.dropzone__title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dropzone__text {
+  max-width: 280px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--beam-color-text2);
+}
+
+.dropzone__problem {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--beam-color-danger);
+}

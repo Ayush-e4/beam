@@ -70,3 +70,48 @@ export interface ClipEntry {
   /** Items from the phone: whether Beam put it on this computer's clipboard (browsers can refuse). */
   onClipboard: boolean;
 }
+
+/** One file in a transfer, by its path relative to what was picked. */
+export interface TransferFile {
+  path: string;
+  size: number;
+}
+
+/** Where a transfer stands. */
+export type TransferStatus =
+  /** Bytes are moving. */
+  | 'moving'
+  /** Received into this browser's storage; waiting to be saved somewhere the user can see. */
+  | 'landed'
+  /** Received and saved, or sent and delivered. */
+  | 'done'
+  /** The other side said no. */
+  | 'declined'
+  /** Stopped by either side. */
+  | 'cancelled'
+  /** Something went wrong; `problem` says what. */
+  | 'failed';
+
+/** Files moving, or moved, between the phone and this browser. */
+export interface Transfer {
+  id: string;
+  /** `in`: from the phone to this browser. `out`: from this browser to the phone. */
+  direction: 'in' | 'out';
+  files: TransferFile[];
+  totalBytes: number;
+  doneBytes: number;
+  /** The recent speed, in bytes per second. */
+  bytesPerSecond: number;
+  status: TransferStatus;
+  /** For failed transfers: what went wrong and what to do, in one sentence. */
+  problem?: string;
+  /** When it started, or when it ended once it has. */
+  at: number;
+}
+
+/** Files the phone wants to send, waiting for a yes or no. */
+export interface IncomingOffer {
+  id: string;
+  files: TransferFile[];
+  totalBytes: number;
+}

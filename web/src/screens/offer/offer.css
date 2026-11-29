@@ -1,0 +1,172 @@
+.offer {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-xl);
+  background: var(--beam-color-paper);
+  color: var(--beam-color-ink);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--beam-color-ink) 22%, transparent);
+}
+
+.offer[open] {
+  animation: beam-enter var(--beam-duration-normal) var(--beam-easing-out);
+}
+
+.offer::backdrop {
+  background: color-mix(in srgb, var(--beam-color-ink) 38%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* The beam from the phone stops at a gate halfway: it waits for a yes. */
+.offer__beam {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 28px 28px 20px;
+  background-color: var(--beam-color-sunken);
+  background-image: radial-gradient(var(--beam-color-border) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  border-bottom: 1px solid var(--beam-color-hairline);
+}
+
+.offer__node {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-paper);
+}
+
+.offer__incoming {
+  flex: 1;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-laser) 0,
+    var(--beam-color-laser) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: beam-march 0.5s linear infinite;
+}
+
+.offer__gate {
+  flex: none;
+  width: 8px;
+  height: 22px;
+  border-left: 2px solid var(--beam-color-laser);
+  border-right: 2px solid var(--beam-color-laser);
+}
+
+.offer__held {
+  flex: none;
+  padding: 0 10px;
+}
+
+.offer__waiting {
+  flex: 1;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-border-strong) 0,
+    var(--beam-color-border-strong) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.offer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 28px 24px;
+}
+
+.offer__title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.offer__size {
+  color: var(--beam-color-text2);
+}
+
+.offer__items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--beam-color-hairline);
+}
+
+.offer__items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--beam-color-hairline);
+}
+
+.offer__item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.offer__name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offer__kind {
+  font-size: 13px;
+  color: var(--beam-color-muted);
+}
+
+.offer__bytes {
+  flex: none;
+  font-size: 12px;
+  color: var(--beam-color-label);
+}
+
+li.offer__more {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--beam-color-muted);
+}
+
+.offer__where {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--beam-color-muted);
+}
+
+.offer__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 479px) {
+  .offer__beam,
+  .offer__body {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .offer__actions .button {
+    flex: 1;
+  }
+}
