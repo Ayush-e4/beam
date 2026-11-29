@@ -1,0 +1,49 @@
+/** A device on the other end of the beam. */
+export interface Device {
+  /** The device ID from its public key, shown shortened in Settings. */
+  id: string;
+  /** The name the user gave it, such as "Galaxy S21 FE". */
+  name: string;
+}
+
+/** How the link to the phone stands. The beamline draws one look per kind (docs/design.md). */
+export type LinkState =
+  /** No phone paired yet. */
+  | { kind: 'off' }
+  /** A trusted phone is known but not here yet. */
+  | { kind: 'searching'; phone: Device }
+  /** Linked and idle. */
+  | { kind: 'linked'; phone: Device }
+  /** Files are moving. */
+  | { kind: 'inFlight'; phone: Device; bytesPerSecond: number }
+  /** The phone offered files and waits for a yes. */
+  | { kind: 'held'; phone: Device }
+  /** The link dropped and Beam is trying again. */
+  | { kind: 'lost'; phone: Device };
+
+export type LinkKind = LinkState['kind'];
+
+/** A QR code as a square of modules, row by row; 1 is dark. */
+export interface QrCode {
+  size: number;
+  modules: Uint8Array;
+}
+
+/** Why pairing could not go on. Each one has its own message and way out. */
+export type PairingProblem = 'expired' | 'unreachable' | 'rejected' | 'unsupported' | 'engine';
+
+/** Where pairing with a new phone stands. */
+export type PairingState =
+  /** The engine is loading and making a code. */
+  | { kind: 'starting' }
+  /** The code is on screen, waiting for the phone to scan it. */
+  | { kind: 'waiting'; qr: QrCode; issuedAt: number; expiresAt: number }
+  /** The phone scanned the code; the beam is opening. */
+  | { kind: 'connecting' }
+  /**
+   * The beam is open. Both screens show the same verification code; the user checks it and
+   * names the phone before it is trusted.
+   */
+  | { kind: 'confirm'; code: string; phoneName: string }
+  /** Pairing stopped. */
+  | { kind: 'failed'; problem: PairingProblem };

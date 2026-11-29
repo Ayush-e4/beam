@@ -1,0 +1,138 @@
+.pair {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--beam-color-paper);
+}
+
+.pair__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  padding: 10px 28px 0;
+}
+
+.pair__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 56px;
+  padding: 24px 40px 40px;
+}
+
+.pair__intro {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  animation: beam-enter var(--beam-duration-normal) var(--beam-easing-out);
+}
+
+.pair__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pair__title {
+  font-size: clamp(48px, 7vw, 76px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+}
+
+.pair__lead {
+  max-width: 440px;
+  font-size: 18px;
+  color: var(--beam-color-text2);
+}
+
+.pair__steps {
+  max-width: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pair__steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--beam-color-hairline);
+}
+
+.pair__steps li:last-child {
+  border-bottom: 1px solid var(--beam-color-hairline);
+}
+
+.pair__steps strong {
+  font-weight: 600;
+}
+
+.pair__step {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--beam-color-laser-text);
+}
+
+.pair__note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--beam-color-muted);
+}
+
+.pair__note svg {
+  flex: none;
+}
+
+.pair__how {
+  max-width: 440px;
+  font-size: 14px;
+  color: var(--beam-color-text2);
+}
+
+.pair__how summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--beam-color-ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--beam-color-border-strong);
+}
+
+.pair__how summary:hover {
+  text-decoration-color: currentColor;
+}
+
+.pair__how p {
+  padding-top: 4px;
+}
+
+@media (max-width: 759px) {
+  .pair__bar {
+    padding: 8px 16px 0;
+  }
+
+  .pair__main {
+    gap: 32px;
+    padding: 16px 16px 32px;
+  }
+
+  .pair__intro {
+    gap: 20px;
+  }
+}

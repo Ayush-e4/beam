@@ -1,0 +1,54 @@
+.appbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 28px 0;
+}
+
+.appbar__home {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--beam-radius-sm);
+  text-decoration: none;
+}
+
+.appbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.appbar__settings[aria-current='page'] {
+  background: var(--beam-color-laser-tint);
+  border-color: transparent;
+}
+
+@media (max-width: 759px) {
+  .appbar {
+    padding: 8px 16px 0;
+  }
+
+  /* Settings lives in the tab bar on narrow screens. */
+  .appbar__settings {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .appbar__pair-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .appbar__actions .button {
+    padding: 0;
+    width: 44px;
+  }
+}

@@ -1,0 +1,66 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--beam-color-paper);
+}
+
+.shell__skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 20;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--beam-radius-md);
+  background: var(--beam-color-ink);
+  color: var(--beam-color-on-ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.shell__skip:focus-visible {
+  top: 8px;
+}
+
+.shell__body {
+  flex: 1;
+  display: flex;
+}
+
+.shell__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 32px 32px;
+  background: var(--beam-color-ground);
+  border-top: 1px solid var(--beam-color-hairline);
+  border-left: 1px solid var(--beam-color-hairline);
+  border-top-left-radius: 20px;
+}
+
+/* Each screen settles in when it opens. */
+.shell__screen {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: beam-enter var(--beam-duration-normal) var(--beam-easing-out);
+}
+
+.shell__main:focus {
+  outline: none;
+}
+
+@media (max-width: 759px) {
+  .shell__body > .splitter {
+    display: none;
+  }
+
+  .shell__main {
+    padding: 20px 16px calc(84px + env(safe-area-inset-bottom));
+    border-left: 0;
+    border-radius: 20px 20px 0 0;
+  }
+}

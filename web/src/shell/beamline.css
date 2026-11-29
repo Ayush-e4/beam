@@ -1,0 +1,251 @@
+.beamline {
+  --beamline-inset: 28px;
+  position: relative;
+  flex: none;
+  height: 120px;
+}
+
+.beamline__ruler {
+  position: absolute;
+  left: calc(var(--beamline-inset) + 56px);
+  right: calc(var(--beamline-inset) + 56px);
+  top: 60px;
+  height: 5px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-border) 0,
+    var(--beam-color-border) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+}
+
+/* The beam runs between the two nodes, centred on y = 44px. */
+.beam {
+  position: absolute;
+  left: calc(var(--beamline-inset) + 46px);
+  right: calc(var(--beamline-inset) + 46px);
+  top: 24px;
+  height: 40px;
+  overflow: hidden;
+}
+
+.beam__glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  height: 14px;
+  background: var(--beam-color-laser);
+  opacity: 0.16;
+  filter: blur(8px);
+}
+
+.beam__glow--half {
+  right: 50%;
+}
+
+.beam__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 19px;
+  height: 2px;
+  background: var(--beam-color-laser);
+  transition: background-color var(--beam-duration-slow) var(--beam-easing-out);
+}
+
+.beamline--inFlight .beam__line {
+  top: 18.5px;
+  height: 3px;
+}
+
+.beam__line--to-gate {
+  right: 50%;
+}
+
+.beam__line--after-gate {
+  left: calc(50% + 8px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-border-strong) 0,
+    var(--beam-color-border-strong) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.beam__gate {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 11px;
+  width: 6px;
+  height: 18px;
+  border-left: 2px solid var(--beam-color-laser);
+  border-right: 2px solid var(--beam-color-laser);
+}
+
+.beam__line--left,
+.beam__line--right {
+  background: var(--beam-color-border-strong);
+}
+
+.beam__line--left {
+  right: calc(50% + 18px);
+}
+
+.beam__line--right {
+  left: calc(50% + 18px);
+}
+
+.beam__dashes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 19px;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--beam-color-laser) 0,
+    var(--beam-color-laser) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: beam-march 0.5s linear infinite;
+}
+
+/* A track as wide as the beam; its pulse sits at the track's right end (see beam-travel). */
+.beam__track {
+  position: absolute;
+  inset: 0;
+  animation: beam-travel var(--beam-duration-pulse) linear infinite;
+}
+
+.beamline--linked .beam__track {
+  animation-duration: 3.2s;
+  animation-timing-function: var(--beam-easing-in-out);
+}
+
+.beamline--inFlight .beam__track {
+  animation-duration: 1.2s;
+}
+
+.beam__track[data-pulse='1'] {
+  animation-delay: -0.4s;
+}
+
+.beam__track[data-pulse='2'] {
+  animation-delay: -0.8s;
+}
+
+.beam__pulse {
+  position: absolute;
+  right: 0;
+  top: 17.5px;
+  width: 84px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--beam-color-laser) 55%,
+    var(--beam-color-bead)
+  );
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--beam-color-laser) 50%, transparent);
+}
+
+/* Joins the phone to the sidebar's beam splitter below. */
+.beamline__trunk {
+  position: absolute;
+  left: calc(var(--beamline-inset) + 23px);
+  top: 68px;
+  bottom: 0;
+  width: 2px;
+  background: var(--beam-color-border);
+}
+
+.beamline--linked .beamline__trunk,
+.beamline--inFlight .beamline__trunk,
+.beamline--held .beamline__trunk {
+  background: var(--beam-color-laser);
+}
+
+.beamline__who {
+  position: absolute;
+  top: 68px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.beamline__who--phone {
+  left: calc(var(--beamline-inset) + 60px);
+}
+
+.beamline__who--computer {
+  right: var(--beamline-inset);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.beamline__name {
+  font-weight: 600;
+}
+
+.beamline__caption {
+  position: absolute;
+  left: 50%;
+  top: 80px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.beamline__gauge {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 7px 14px;
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-full);
+  background: var(--beam-color-paper);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--beam-color-ink) 5%, transparent),
+    0 8px 20px color-mix(in srgb, var(--beam-color-laser) 14%, transparent);
+  white-space: nowrap;
+}
+
+.beamline__speed {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* The caption needs room between the two device labels. */
+@media (max-width: 1023px) {
+  .beamline__caption {
+    display: none;
+  }
+}
+
+@media (max-width: 759px) {
+  .beamline {
+    --beamline-inset: 16px;
+    height: 112px;
+  }
+
+  .beamline__trunk {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .beamline__who--computer {
+    display: none;
+  }
+}

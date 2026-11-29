@@ -11,6 +11,13 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@beam/ui": "*",
+    "@fontsource/instrument-sans": "5.3.0",
+    "@fontsource/martian-mono": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
   "devDependencies": {
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",

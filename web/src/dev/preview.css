@@ -1,0 +1,32 @@
+.preview-picker {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--beam-color-border);
+  border-radius: var(--beam-radius-md);
+  background: var(--beam-color-paper);
+  box-shadow: 0 8px 24px rgb(12 13 16 / 12%);
+  font-family: var(--beam-font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.preview-picker select {
+  min-height: 32px;
+  font-family: var(--beam-font-ui);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (max-width: 759px) {
+  .preview-picker {
+    bottom: 76px;
+  }
+}
