@@ -101,3 +101,35 @@ export function AlertIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function ArrivedIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2.3} {...props}>
+      <path d="M17 7L7 17M7 9v8h8" />
+    </Icon>
+  );
+}
+
+export function SentIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2.3} {...props}>
+      <path d="M7 17L17 7M9 7h8v8" />
+    </Icon>
+  );
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2.2} {...props}>
+      <path d="M4 12h15M13 6l6 6-6 6" />
+    </Icon>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2.4} {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}

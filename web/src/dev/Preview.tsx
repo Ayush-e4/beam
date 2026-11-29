@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { App, type AppActions } from '../app/App';
 
 import './preview.css';
+import { SAMPLE_CLIPS } from './clipSamples';
 import { SCENARIOS } from './samples';
 
 const log: AppActions = {
@@ -14,6 +15,14 @@ const log: AppActions = {
   },
   rejectPhone: () => {
     console.warn('preview: reject');
+  },
+  sendText: (text) => {
+    console.warn('preview: send text', text);
+    return new Promise((resolve) => setTimeout(resolve, 600));
+  },
+  sendImage: (image) => {
+    console.warn('preview: send image', image.name);
+    return new Promise((resolve) => setTimeout(resolve, 600));
   },
 };
 
@@ -27,7 +36,13 @@ export default function Preview({ thisDevice }: { thisDevice: string }) {
 
   return (
     <>
-      <App link={scenario.link} pairing={scenario.pairing} thisDevice={thisDevice} actions={log} />
+      <App
+        link={scenario.link}
+        pairing={scenario.pairing}
+        clips={scenario.clips ?? SAMPLE_CLIPS}
+        thisDevice={thisDevice}
+        actions={log}
+      />
       <label className="preview-picker">
         <span>Preview</span>
         <select

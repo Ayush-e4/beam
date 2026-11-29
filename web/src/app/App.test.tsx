@@ -6,6 +6,8 @@ const actions: AppActions = {
   newCode: vi.fn(),
   confirmPhone: vi.fn(),
   rejectPhone: vi.fn(),
+  sendText: vi.fn(() => Promise.resolve()),
+  sendImage: vi.fn(() => Promise.resolve()),
 };
 const phone = { id: '7f3a9c21', name: 'Galaxy S21 FE' };
 
@@ -20,6 +22,7 @@ describe('App', () => {
       <App
         link={{ kind: 'off' }}
         pairing={{ kind: 'starting' }}
+        clips={[]}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -34,6 +37,7 @@ describe('App', () => {
       <App
         link={{ kind: 'linked', phone }}
         pairing={{ kind: 'starting' }}
+        clips={[]}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,
@@ -49,6 +53,7 @@ describe('App', () => {
       <App
         link={{ kind: 'linked', phone }}
         pairing={{ kind: 'starting' }}
+        clips={[]}
         thisDevice="Chrome on Mac"
         actions={actions}
       />,

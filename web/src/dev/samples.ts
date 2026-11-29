@@ -1,4 +1,6 @@
-import type { Device, LinkState, PairingState, QrCode } from '../beam/model';
+import type { ClipEntry, Device, LinkState, PairingState, QrCode } from '../beam/model';
+
+import { SAMPLE_CLIPS } from './clipSamples';
 
 /** Sample data for the preview only; never shipped (the preview is dev-only). */
 export const SAMPLE_PHONE: Device = { id: '7f3a9c21e5b8', name: 'Galaxy S21 FE' };
@@ -37,6 +39,7 @@ export interface Scenario {
   name: string;
   link: LinkState;
   pairing: PairingState;
+  clips?: ClipEntry[];
 }
 
 const waiting = (): PairingState => {
@@ -60,7 +63,24 @@ export const SCENARIOS: Scenario[] = [
       pairing: { kind: 'failed', problem },
     }),
   ),
-  { name: 'Beam: linked', link: { kind: 'linked', phone: SAMPLE_PHONE }, pairing: waiting() },
+  {
+    name: 'Beam: linked',
+    link: { kind: 'linked', phone: SAMPLE_PHONE },
+    pairing: waiting(),
+    clips: SAMPLE_CLIPS,
+  },
+  {
+    name: 'Clipboard: empty',
+    link: { kind: 'linked', phone: SAMPLE_PHONE },
+    pairing: waiting(),
+    clips: [],
+  },
+  {
+    name: 'Clipboard: text held back',
+    link: { kind: 'linked', phone: SAMPLE_PHONE },
+    pairing: waiting(),
+    clips: SAMPLE_CLIPS.slice(4),
+  },
   {
     name: 'Beam: in flight',
     link: { kind: 'inFlight', phone: SAMPLE_PHONE, bytesPerSecond: 86_400_000 },

@@ -85,3 +85,11 @@ a {
   font-family: var(--beam-font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* A panel on the ground: lists, forms, the newest item. */
+.card {
+  border: 1px solid var(--beam-color-hairline);
+  border-radius: var(--beam-radius-lg);
+  background: var(--beam-color-paper);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--beam-color-ink) 4%, transparent);
+}

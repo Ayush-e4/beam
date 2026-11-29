@@ -1,8 +1,9 @@
+import { useNow } from '../../app/useNow';
 import type { PairingState } from '../../beam/model';
 import { Button } from '../../ui/Button';
 import { AlertIcon, PhoneIcon } from '../../ui/icons';
 
-import { formatCountdown, useNow } from './countdown';
+import { formatCountdown } from './countdown';
 import { PROBLEMS } from './problems';
 import { qrPath } from './qr';
 import './qr-panel.css';
