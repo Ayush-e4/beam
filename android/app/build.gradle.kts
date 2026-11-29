@@ -25,16 +25,9 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Where phones and browsers meet to pair. `-Pbeam.signalUrl=wss://…` sets it; debug
-        // builds default to a local service on the Mac, reached through `adb reverse`.
-        buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("")}\"")
     }
 
     buildTypes {
-        debug {
-            buildConfigField("String", "SIGNAL_URL", "\"${signalUrl("ws://127.0.0.1:8787")}\"")
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -47,7 +40,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     lint {
@@ -56,10 +48,6 @@ android {
         checkDependencies = true
     }
 }
-
-/** The signaling service from `-Pbeam.signalUrl`, else [fallback]. */
-fun signalUrl(fallback: String): String =
-    providers.gradleProperty("beam.signalUrl").orNull ?: fallback
 
 /** The web's design tokens, which the Compose theme mirrors (checked by BeamColorsTest). */
 val designTokens: File = rootProject.file("../packages/ui/src/tokens.ts")

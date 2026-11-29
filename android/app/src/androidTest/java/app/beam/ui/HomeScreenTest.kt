@@ -19,12 +19,13 @@ class HomeScreenTest {
 
     private var paired = false
 
-    private fun show(linked: List<String>) = compose.setContent {
+    private fun show(linked: List<String>, searchingFor: String? = null) = compose.setContent {
         BeamTheme {
             HomeScreen(
                 status = EngineStatus.Ready("3f9a1c2e7b4d8a6f0e1d2c3b4a596877", replaced = false),
                 phone = "Galaxy S21 FE",
                 linked = linked,
+                searchingFor = searchingFor,
                 onPair = { paired = true },
                 onRetry = {},
                 engine = VersionInfo("0.1.0", 1u, 0u)
@@ -47,5 +48,13 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription(
             "The beam is open between this phone and Work MacBook."
         ).assertExists()
+    }
+
+    @Test
+    fun aTrustedComputerIsLookedForUntilItLinks() {
+        show(emptyList(), searchingFor = "Chrome on Mac")
+        compose.onNodeWithText("Opening the beam…").assertExists()
+        compose.onNodeWithContentDescription("Looking for Chrome on Mac.").assertExists()
+        compose.onNodeWithText("Pair another computer").assertExists()
     }
 }

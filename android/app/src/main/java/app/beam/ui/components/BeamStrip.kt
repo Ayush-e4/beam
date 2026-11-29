@@ -39,13 +39,17 @@ import androidx.compose.ui.unit.dp
 import app.beam.ui.theme.BeamDurations
 import app.beam.ui.theme.BeamTheme
 
+/** How the beam looks: no link, looking for a trusted computer, or linked. */
+enum class BeamState { OFF, SEARCHING, LINKED }
+
 /**
- * The beam between this phone and a computer: lit with a travelling pulse when [lit], no
- * line and a dashed computer when there is none. Read out as [description].
+ * The beam between this phone and a computer (docs/design.md): a lit line with a travelling
+ * pulse when linked, laser dashes marching out while searching, and a grey dashed line when
+ * there is nothing to reach. Read out as [description].
  */
 @Composable
 fun BeamStrip(
-    lit: Boolean,
+    state: BeamState,
     phone: String,
     phoneNote: String,
     computer: String,
@@ -59,15 +63,15 @@ fun BeamStrip(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Node(BeamIcons.Phone, dashed = false)
-            Line(lit, Modifier.weight(1f).height(24.dp))
-            Node(BeamIcons.Laptop, dashed = !lit)
+            Line(state, Modifier.weight(1f).height(24.dp))
+            Node(BeamIcons.Laptop, dashed = state != BeamState.LINKED)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Device(phone, phoneNote, BeamTheme.colors.label, Modifier.weight(1f), TextAlign.Start)
             Device(
                 computer,
                 computerNote,
-                if (lit) BeamTheme.colors.laserText else BeamTheme.colors.label,
+                if (state == BeamState.OFF) BeamTheme.colors.label else BeamTheme.colors.laserText,
                 Modifier.weight(1f),
                 TextAlign.End
             )
@@ -76,24 +80,37 @@ fun BeamStrip(
 }
 
 @Composable
-private fun Line(lit: Boolean, modifier: Modifier) {
+private fun Line(state: BeamState, modifier: Modifier) {
     val colors = BeamTheme.colors
-    val moving = lit && !BeamTheme.still
-    val pulse by rememberInfiniteTransition(label = "beam").animateFloat(
+    val moving = !BeamTheme.still
+    val transition = rememberInfiniteTransition(label = "beam")
+    val pulse by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(BeamDurations.PULSE, easing = LinearEasing)),
         label = "pulse"
     )
+    val march by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(MARCH_MS, easing = LinearEasing)),
+        label = "march"
+    )
     Canvas(modifier) {
         val y = size.height / 2
-        if (!lit) {
+        if (state != BeamState.LINKED) {
+            val dash = 8.dp.toPx()
+            val searching = state == BeamState.SEARCHING
             drawLine(
-                colors.border,
+                if (searching) colors.laser else colors.border,
                 Offset(6.dp.toPx(), y),
                 Offset(size.width - 6.dp.toPx(), y),
-                strokeWidth = 1.5.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+                strokeWidth = (if (searching) 2f else 1.5f).dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(
+                    floatArrayOf(dash, dash),
+                    // Dashes march from the phone towards the computer it is looking for.
+                    if (searching && moving) -march * dash * 2 else 0f
+                )
             )
             return@Canvas
         }
@@ -178,3 +195,6 @@ private fun Device(
         )
     }
 }
+
+/** One dash and gap passing a point: marching, not racing. */
+private const val MARCH_MS = 500

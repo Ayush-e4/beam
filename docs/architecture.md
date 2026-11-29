@@ -37,8 +37,10 @@
   an invisible window that reads once focused, sends and closes. While a device is linked a
   `connectedDevice` foreground service (`ClipLinkService`) keeps the links open, with
   **Send clipboard** and **Disconnect** on its notification. The **Send clipboard** Quick
-  Settings tile (`ClipTileService`) does the same from anywhere, shows who is linked, and opens
-  Beam when nobody is; `ClipTileService.requestAdd` asks people to add it (Android 13+).
+  Settings tile (`ClipTileService`) does the same from anywhere and shows who is linked. With
+  nobody linked, a tap looks for the trusted browsers for two minutes without opening Beam (or
+  opens Beam to pair one, if there are none); `ClipTileService.requestAdd` asks people to add it
+  (Android 13+).
   **Share → Beam** (`ShareToBeamActivity`, labelled "Send to linked device") sends shared text
   or a single image the same way, without a window. It only reads `content:` images from other
   apps' providers, never `file:` URIs or Beam's own, so another app can't make Beam send its
@@ -47,6 +49,11 @@
   posts the sealed offer; `PendingLink.connect(name)` waits for the browser and returns its
   verification code, and only once the person says the codes match does `PendingLink.trust(name)`
   keep the browser as a trusted device and add its link. `ClipLinks.arrivals` reports each item that landed, for the UI.
+  `BrowserMeetings` (part of `BeamParts`) waits for each trusted browser in its meeting room
+  and links any that comes, again after each link ends. It runs only while held: while Beam is
+  on screen (`MainActivity`), and for two minutes after a tile tap. It starts over when a
+  browser is newly trusted and when the phone's addresses change, since each wait offers the
+  addresses it started with. The signaling address is `Signaling.URL`, set at build time.
 - **Discovery:** Network Service Discovery (mDNS) on the LAN, plus QR pairing.
 - **Links:** LAN, Wi-Fi Direct / Wi-Fi Aware, local-only hotspot, internet (WebRTC/QUIC),
   Bluetooth fallback (v1.1), USB network (later).

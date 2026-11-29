@@ -9,19 +9,29 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import android.util.Log
 import androidx.annotation.RequiresApi
 import app.beam.core.R
+import app.beam.core.app.Beam
+import app.beam.core.app.BeamParts
+import java.io.IOException
 import java.util.concurrent.Executor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The "Send clipboard" Quick Settings tile: one tap from anywhere sends what is copied to the
- * linked devices, through [ClipFocusActivity]. It shows as on while a device is linked; with
- * none, tapping opens Beam to link one.
+ * linked devices, through [ClipFocusActivity]. It shows as on while a device is linked. With
+ * none, a tap looks for the trusted browsers for two minutes without opening Beam (#117), or
+ * opens Beam to pair one if there are none.
  */
 class ClipTileService : TileService() {
     private var scope: CoroutineScope? = null
@@ -30,7 +40,11 @@ class ClipTileService : TileService() {
         super.onStartListening()
         val watching = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = watching
-        watching.launch { ClipLinks.get(this@ClipTileService).linked.collect(::show) }
+        watching.launch {
+            val looking = meetingsWaiting()
+            combine(ClipLinks.get(this@ClipTileService).linked, looking, TileLook::of)
+                .collect(::show)
+        }
     }
 
     override fun onStopListening() {
@@ -41,13 +55,51 @@ class ClipTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val linked = ClipLinks.get(this).linked.value.isNotEmpty()
-        val intent = if (linked) {
-            ClipFocusActivity.intent(this)
-        } else {
-            packageManager.getLaunchIntentForPackage(packageName) ?: return
+        if (ClipLinks.get(this).linked.value.isNotEmpty()) {
+            whenUnlocked { open(ClipFocusActivity.intent(this)) }
+            return
         }
-        if (isLocked) unlockAndRun { open(intent) } else open(intent)
+        val watching = scope ?: return
+        whenUnlocked {
+            watching.launch {
+                if (!lookForBrowsers()) {
+                    packageManager.getLaunchIntentForPackage(packageName)?.let(::open)
+                }
+            }
+        }
+    }
+
+    private fun whenUnlocked(action: () -> Unit) {
+        if (isLocked) unlockAndRun { action() } else action()
+    }
+
+    /** Looks for the trusted browsers for a while; false if there are none to look for. */
+    private suspend fun lookForBrowsers(): Boolean {
+        val parts = startedBeam() ?: return false
+        val meetings = parts.meetings ?: return false
+        val any = withContext(Dispatchers.IO) {
+            try {
+                parts.trusted.browsers().isNotEmpty()
+            } catch (e: IOException) {
+                Log.w(TAG, "trusted devices unreadable", e)
+                false
+            }
+        }
+        if (any) meetings.holdFor(LOOK_FOR_MS)
+        return any
+    }
+
+    /** Whether the phone is looking for its trusted browsers now. */
+    private suspend fun meetingsWaiting(): StateFlow<Boolean> =
+        startedBeam()?.meetings?.waiting ?: MutableStateFlow(false)
+
+    private suspend fun startedBeam(): BeamParts? = try {
+        Beam.get(this).parts()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Beam didn't start", e)
+        null
     }
 
     private fun open(intent: Intent) {
@@ -60,19 +112,25 @@ class ClipTileService : TileService() {
         }
     }
 
-    private fun show(devices: List<LinkedDevice>) {
+    private fun show(look: TileLook) {
         val tile = qsTile ?: return
-        val look = TileLook.of(devices)
         tile.state = if (look.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.beam_send_clipboard)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = look.subtitle ?: getString(R.string.beam_tile_not_linked)
+            tile.subtitle = look.subtitle ?: getString(
+                if (look.looking) R.string.beam_tile_looking else R.string.beam_tile_not_linked
+            )
         }
         tile.icon = Icon.createWithResource(this, R.drawable.ic_beam_notification)
         tile.updateTile()
     }
 
     companion object {
+        private const val TAG = "BeamTile"
+
+        /** How long a tap looks for the trusted browsers when Beam isn't open. */
+        private const val LOOK_FOR_MS = 120_000L
+
         /**
          * Asks people to add the tile to Quick Settings (Android 13+; before, they add it by
          * editing Quick Settings). [onResult] gets a `StatusBarManager.TILE_ADD_REQUEST_*`.
@@ -89,16 +147,24 @@ class ClipTileService : TileService() {
     }
 }
 
-/** How the tile looks for the linked [devices]: on with their names, or off. */
-internal data class TileLook(val active: Boolean, val subtitle: String?) {
+/**
+ * How the tile looks for the linked [devices]: on with their names, or off, saying whether
+ * the phone is [looking] for its trusted browsers.
+ */
+internal data class TileLook(
+    val active: Boolean,
+    val subtitle: String?,
+    val looking: Boolean = false
+) {
     companion object {
-        fun of(devices: List<LinkedDevice>): TileLook = when (devices.size) {
-            0 -> TileLook(active = false, subtitle = null)
-            1 -> TileLook(active = true, subtitle = devices.single().name)
-            else -> TileLook(
-                active = true,
-                subtitle = "${devices.first().name} +${devices.size - 1}"
-            )
-        }
+        fun of(devices: List<LinkedDevice>, looking: Boolean = false): TileLook =
+            when (devices.size) {
+                0 -> TileLook(active = false, subtitle = null, looking = looking)
+                1 -> TileLook(active = true, subtitle = devices.single().name)
+                else -> TileLook(
+                    active = true,
+                    subtitle = "${devices.first().name} +${devices.size - 1}"
+                )
+            }
     }
 }

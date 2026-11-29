@@ -31,7 +31,12 @@ class BrowserMeetings internal constructor(
     /** Waits in the room for [TrustedDevice] and returns its link. */
     private val meet: suspend (TrustedDevice) -> ClipLinkInterface,
     private val retryMillis: Long = RETRY_MS,
-    private val warn: (String, Throwable) -> Unit = { message, error -> Log.w(TAG, message, error) }
+    private val warn: (
+        String,
+        Throwable
+    ) -> Unit = { message, error -> Log.w(TAG, message, error) },
+    /** This phone's addresses now, which the waits offer. */
+    private val addresses: () -> List<String> = { emptyList() }
 ) {
     /**
      * Meets trusted browsers through the signaling service at [signaling] (`wss://…`, or
@@ -44,13 +49,22 @@ class BrowserMeetings internal constructor(
         signaling: String,
         scope: CoroutineScope,
         addresses: () -> List<String> = PhoneAddresses::find
-    ) : this(trusted, links, scope, meet = { browser ->
-        engine.meetBrowser(browser.publicKey, browser.cipher, signaling, addresses())
-            .use { it.meet() }
-    })
+    ) : this(
+        trusted,
+        links,
+        scope,
+        meet = { browser ->
+            engine.meetBrowser(browser.publicKey, browser.cipher, signaling, addresses())
+                .use { it.meet() }
+        },
+        addresses = addresses
+    )
 
     private var holders = 0
     private var job: Job? = null
+
+    @Volatile
+    private var offered: List<String>? = null
     private val active = MutableStateFlow(false)
 
     /** Whether the phone is waiting for its trusted browsers now. */
@@ -87,6 +101,23 @@ class BrowserMeetings internal constructor(
         }
     }
 
+    /**
+     * Starts the waits over if it is waiting: after a browser was newly trusted, or when this
+     * phone's addresses changed (each wait offers the addresses it started with).
+     */
+    @Synchronized
+    fun restart() {
+        val running = job ?: return
+        running.cancel()
+        job = scope.launch { meetAll() }
+    }
+
+    /** This phone's networks changed: starts over if the addresses to offer changed too. */
+    @Synchronized
+    fun networkChanged() {
+        if (job != null && addresses() != offered) restart()
+    }
+
     @Synchronized
     private fun release() {
         holders--
@@ -98,6 +129,7 @@ class BrowserMeetings internal constructor(
     }
 
     private suspend fun meetAll() {
+        offered = addresses()
         val browsers = try {
             trusted.browsers()
         } catch (e: IOException) {

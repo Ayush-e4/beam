@@ -137,4 +137,46 @@ class BrowserMeetingsTest {
         assertFalse(meetings.waiting.value)
         assertNull("nothing waits once stopped", withTimeoutOrNull(500) { waits.receive() })
     }
+
+    @Test
+    fun `a browser trusted since it started is waited for after a restart`(): Unit = runBlocking {
+        val held = meetings.hold()
+        listOf(nextWait(), nextWait())
+        trusted.add(device(4, "Edge", DeviceKind.BROWSER))
+        meetings.restart()
+        val again = List(3) { nextWait().browser.name }.toSet()
+        assertEquals(setOf("Chrome", "Firefox", "Edge"), again)
+        held.close()
+    }
+
+    @Test
+    fun `restarting does nothing while nobody holds it`(): Unit = runBlocking {
+        meetings.restart()
+        assertFalse(meetings.waiting.value)
+        assertNull(withTimeoutOrNull(300) { waits.receive() })
+    }
+
+    @Test
+    fun `a network change starts over only when the addresses changed`(): Unit = runBlocking {
+        var addresses = listOf("192.168.1.3")
+        val meetings = BrowserMeetings(
+            trusted,
+            links,
+            scope,
+            meet = { browser -> Wait(browser).also { waits.send(it) }.link.await() },
+            retryMillis = 100,
+            warn = { _, _ -> },
+            addresses = { addresses }
+        )
+        val held = meetings.hold()
+        listOf(nextWait(), nextWait())
+        meetings.networkChanged()
+        assertNull("same addresses: the waits go on", withTimeoutOrNull(300) { waits.receive() })
+
+        addresses = listOf("10.0.0.7")
+        meetings.networkChanged()
+        val again = setOf(nextWait(), nextWait()).map { it.browser.name }.toSet()
+        assertEquals(setOf("Chrome", "Firefox"), again)
+        held.close()
+    }
 }

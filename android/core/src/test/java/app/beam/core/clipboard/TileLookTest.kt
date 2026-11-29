@@ -18,4 +18,17 @@ class TileLookTest {
             TileLook.of(listOf(device(1, "Chrome on Mac"), device(2, "iPad"), device(3, "Work PC")))
         )
     }
+
+    @Test
+    fun `with nobody linked it says when the phone is looking for its browsers`() {
+        assertEquals(
+            TileLook(false, null, looking = true),
+            TileLook.of(emptyList(), looking = true)
+        )
+        assertEquals(
+            "linked wins",
+            TileLook(true, "Chrome on Mac"),
+            TileLook.of(listOf(device(1, "Chrome on Mac")), looking = true)
+        )
+    }
 }

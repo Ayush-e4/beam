@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.beam.core.Engine
 import app.beam.core.SessionCipher
+import app.beam.core.clipboard.BrowserMeetings
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.identity.IdentityStore
 import app.beam.core.identity.StoredIdentity
@@ -14,6 +15,13 @@ import app.beam.core.transfers.Sending
 import app.beam.core.transfers.Transfers
 import app.beam.core.trust.TrustedDevices
 import java.io.IOException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /** Everything Beam runs on, built once per process by [Beam]. */
 class BeamParts internal constructor(
@@ -26,10 +34,18 @@ class BeamParts internal constructor(
     /** Finds the local network for each address, so connections bypass a VPN. */
     val networks: LocalNetworks,
     val sending: Sending,
-    val receiving: Receiving
+    val receiving: Receiving,
+    /**
+     * Waits for this phone's trusted browsers, while held: hold it while Beam is open. Null
+     * in builds without a signaling service ([Signaling]).
+     */
+    val meetings: BrowserMeetings?
 ) {
     internal companion object {
         private const val TAG = "BeamParts"
+
+        /** Networks change in bursts (Wi-Fi joins, then gets its addresses): let them settle. */
+        private const val NETWORK_SETTLE_MS = 2_000L
 
         /**
          * The cipher this phone listens with. Every phone Beam supports so far has the ARMv8
@@ -74,16 +90,37 @@ class BeamParts internal constructor(
                 transfers.history,
                 deviceName = { key -> nameOf(trusted, key) }
             )
+            val links = ClipLinks.get(context)
+            // Meetings run as long as the app; a bug in one is logged rather than crashing Beam.
+            val failed = CoroutineExceptionHandler { _, e ->
+                Log.e(TAG, "a background task of Beam failed", e)
+            }
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + failed)
+            val meetings = if (Signaling.available) {
+                BrowserMeetings(engine, trusted, links, Signaling.URL, scope)
+            } else {
+                null
+            }
             val parts = BeamParts(
                 identity,
                 engine,
                 trusted,
                 transfers,
-                ClipLinks.get(context),
+                links,
                 networks,
                 sending,
-                receiving
+                receiving,
+                meetings
             )
+            if (meetings != null) {
+                // Waits offer the phone's addresses: when they change, offer the new ones.
+                scope.launch {
+                    networks.changes.collectLatest {
+                        delay(NETWORK_SETTLE_MS)
+                        meetings.networkChanged()
+                    }
+                }
+            }
             networks.start() // last, so a failure above leaves no callback registered
             return parts
         }
