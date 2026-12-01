@@ -10,7 +10,7 @@ import app.beam.core.app.Beam
 import app.beam.core.app.Signaling
 import app.beam.core.clipboard.BrowserLinking
 
-/** Pairing with a computer, kept across rotations. [begin] when the pairing screen opens. */
+/** Pairing with a computer or phone, kept across rotations. [begin] when the pairing screen opens. */
 class PairViewModel(application: Application) : AndroidViewModel(application) {
     private val beam = Beam.get(application)
 
@@ -19,7 +19,8 @@ class PairViewModel(application: Application) : AndroidViewModel(application) {
         linker = {
             val parts = beam.parts()
             EngineLinker(
-                BrowserLinking(parts.engine, parts.clipLinks, parts.trusted, Signaling.URL)
+                BrowserLinking(parts.engine, parts.clipLinks, parts.trusted, Signaling.URL),
+                parts.phonePairing()
             )
         },
         phoneName = phoneName(application),
@@ -32,7 +33,7 @@ class PairViewModel(application: Application) : AndroidViewModel(application) {
         flow.restart()
     }
 
-    /** Leaving pairing: stop serving the computer if it hasn't been trusted. */
+    /** Leaving pairing: stop serving the device if it hasn't been trusted. */
     fun end() = flow.close()
 
     override fun onCleared() = flow.close()

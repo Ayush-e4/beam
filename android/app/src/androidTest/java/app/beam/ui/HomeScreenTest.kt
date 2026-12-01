@@ -37,7 +37,7 @@ class HomeScreenTest {
     fun withNothingLinkedItLeadsToPairing() {
         show(emptyList())
         compose.onNodeWithText("Nothing linked yet.").assertExists()
-        compose.onNodeWithText("Pair a computer").performClick()
+        compose.onNodeWithText("Pair a device").performClick()
         assertTrue(paired)
     }
 
@@ -55,6 +55,6 @@ class HomeScreenTest {
         show(emptyList(), searchingFor = "Chrome on Mac")
         compose.onNodeWithText("Opening the beam…").assertExists()
         compose.onNodeWithContentDescription("Looking for Chrome on Mac.").assertExists()
-        compose.onNodeWithText("Pair another computer").assertExists()
+        compose.onNodeWithText("Pair another device").assertExists()
     }
 }

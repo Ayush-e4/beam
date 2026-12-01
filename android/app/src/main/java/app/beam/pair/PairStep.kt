@@ -1,6 +1,6 @@
 package app.beam.pair
 
-/** Where pairing with a computer has got to. */
+/** Where pairing with a computer or another phone has got to. */
 sealed interface PairStep {
     /** Looking for a code through the camera. */
     data object Scanning : PairStep
@@ -8,12 +8,19 @@ sealed interface PairStep {
     /** A code was read: telling the computer where to connect, then waiting for it. */
     data object Connecting : PairStep
 
+    /** Showing this phone's [code] (null while it is being made) for another phone to scan. */
+    data class Showing(val code: String?) : PairStep
+
     /**
-     * The computer called [computer] paired: the person compares [code] with the one on its
-     * screen. [trusting] while the yes is being saved.
+     * The device called [device] paired (another [phone], or a computer): the person compares
+     * [code] with the one on its screen. [trusting] while the yes is being saved.
      */
-    data class Checking(val computer: String, val code: String, val trusting: Boolean = false) :
-        PairStep
+    data class Checking(
+        val device: String,
+        val code: String,
+        val phone: Boolean = false,
+        val trusting: Boolean = false
+    ) : PairStep
 
     /** Trusted and linked under the name [name]. */
     data class Paired(val name: String) : PairStep

@@ -1,7 +1,6 @@
 package app.beam.pair
 
 import android.util.Log
-import app.beam.core.clipboard.BrowserToCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -12,29 +11,45 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-/** Starts pairing with the computer showing a code. Fails with [PairFailure]. */
-fun interface BrowserLinker {
-    suspend fun start(code: String): PendingBrowser
+/** Pairs with a computer or another phone. Fails with [PairFailure]. */
+interface DeviceLinker {
+    /** Starts pairing with the device showing [code]: a computer's browser or a phone. */
+    suspend fun start(code: String): PendingDevice
+
+    /** Shows this phone's own code, for another phone to scan. */
+    suspend fun show(): ShownDevice
 }
 
-/** A computer that was told where to connect. Fails with [PairFailure]. */
-interface PendingBrowser : AutoCloseable {
-    /** Waits for it to connect and pair, introducing this phone as [phoneName]. */
-    suspend fun connect(phoneName: String): BrowserToCheck
+/** A device being paired. Fails with [PairFailure]. */
+interface PendingDevice : AutoCloseable {
+    /** True for another phone (only trusted), false for a computer (trusted and linked). */
+    val isPhone: Boolean
 
-    /** The codes match: trust it as [name] and link its clipboard. */
+    /** Waits for it to connect and pair, introducing this phone as [phoneName]. */
+    suspend fun connect(phoneName: String): DeviceToCheck
+
+    /** The codes match: trust it as [name] (and link a computer's clipboard). */
     suspend fun trust(name: String)
 }
 
+/** This phone's code on screen ([code], for a QR code), waiting for a phone to scan it. */
+interface ShownDevice : PendingDevice {
+    val code: String
+}
+
+/** A device that paired: [name] it gave, and the [verificationCode] both screens show. */
+data class DeviceToCheck(val name: String, val verificationCode: String)
+
 /**
- * Pairing with a computer, one step at a time: scan its code, wait for it to connect, let the
- * person compare the verification code, then trust it. Nothing is trusted before they say the
- * codes match. Runs in [scope]; [close] stops whatever is under way.
+ * Pairing, one step at a time: scan a computer's or phone's code (or [showCode] for another
+ * phone to scan this one's), wait for it to connect, let the person compare the verification
+ * code, then trust it. Nothing is trusted before they say the codes match. Runs in [scope];
+ * [close] stops whatever is under way.
  */
 class PairFlow(
     private val scope: CoroutineScope,
     /** Waits for Beam to start; throws if it couldn't. */
-    private val linker: suspend () -> BrowserLinker,
+    private val linker: suspend () -> DeviceLinker,
     private val phoneName: String,
     /** False when this build has no pairing service. */
     private val available: Boolean,
@@ -43,7 +58,7 @@ class PairFlow(
 ) {
     private val current = MutableStateFlow(firstStep())
     private var job: Job? = null
-    private var pending: PendingBrowser? = null
+    private var pending: PendingDevice? = null
 
     val step: StateFlow<PairStep> = current.asStateFlow()
 
@@ -54,23 +69,30 @@ class PairFlow(
         job = scope.launch { attempt { connect(code) } }
     }
 
-    /** The codes match: trust the computer as [name], or by its own name if [name] is blank. */
+    /** Shows this phone's code for another phone to scan. Ignored unless scanning. */
+    fun showCode() {
+        if (current.value != PairStep.Scanning) return
+        current.value = PairStep.Showing(null)
+        job = scope.launch { attempt { host() } }
+    }
+
+    /** The codes match: trust the device as [name], or by its own name if [name] is blank. */
     fun trust(name: String) {
         val checking = current.value as? PairStep.Checking ?: return
-        val computer = pending ?: return
+        val device = pending ?: return
         if (checking.trusting) return
-        val chosen = name.trim().ifEmpty { checking.computer }
+        val chosen = name.trim().ifEmpty { checking.device }
         current.value = checking.copy(trusting = true)
         job = scope.launch {
             attempt {
-                computer.trust(chosen)
+                device.trust(chosen)
                 pending = null // linked: closing it now would do nothing
                 current.value = PairStep.Paired(chosen)
             }
         }
     }
 
-    /** The codes don't match: drop the computer without trusting it. */
+    /** The codes don't match: drop the device without trusting it. */
     fun reject() {
         if (current.value !is PairStep.Checking) return
         stop()
@@ -87,15 +109,9 @@ class PairFlow(
     fun close() = stop()
 
     private suspend fun connect(code: String) {
-        val started = try {
-            linker()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw PairFailure(PairProblem.NOT_STARTED, e)
-        }.start(code)
+        val started = linked().start(code)
         pending = started
-        val computer = try {
+        val device = try {
             withTimeout(connectTimeoutMs) { started.connect(phoneName) }
         } catch (e: TimeoutCancellationException) {
             throw PairFailure(PairProblem.UNREACHABLE, e)
@@ -103,7 +119,29 @@ class PairFlow(
             started.close() // stopped while waiting: stop serving
             throw e
         }
-        current.value = PairStep.Checking(computer.name, computer.verificationCode)
+        current.value = PairStep.Checking(device.name, device.verificationCode, started.isPhone)
+    }
+
+    /** Shows this phone's code and waits, without a time limit, for a phone to scan it. */
+    private suspend fun host() {
+        val shown = linked().show()
+        pending = shown
+        current.value = PairStep.Showing(shown.code)
+        val device = try {
+            shown.connect(phoneName)
+        } catch (e: CancellationException) {
+            shown.close() // stopped while showing: withdraw the code
+            throw e
+        }
+        current.value = PairStep.Checking(device.name, device.verificationCode, phone = true)
+    }
+
+    private suspend fun linked(): DeviceLinker = try {
+        linker()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw PairFailure(PairProblem.NOT_STARTED, e)
     }
 
     /** Runs [block], turning what it throws into the step that explains it. */

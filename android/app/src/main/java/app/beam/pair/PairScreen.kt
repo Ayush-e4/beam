@@ -19,13 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.beam.pair.scan.ScanScreen
+import app.beam.pair.show.ShowCodeScreen
 import app.beam.pair.verify.VerifyScreen
 import app.beam.ui.theme.BeamDurations
 import app.beam.ui.theme.BeamTheme
 
 /**
- * Pairing a computer, from scanning its code to opening the beam. [onDone] when it is paired
- * (with the name the person gave it) or they leave.
+ * Pairing a computer or another phone, from scanning (or showing) a code to trusting it.
+ * [onDone] when it is paired (with the name the person gave it) or they leave.
  */
 @Composable
 fun PairScreen(
@@ -40,7 +41,7 @@ fun PairScreen(
         (step as? PairStep.Paired)?.let { onDone(it.name) }
     }
     BackHandler {
-        if (step is PairStep.Checking) flow.restart() else onDone(null)
+        if (step is PairStep.Checking || step is PairStep.Showing) flow.restart() else onDone(null)
     }
     val fade = if (BeamTheme.still) 0 else BeamDurations.NORMAL
     AnimatedContent(
@@ -56,11 +57,14 @@ fun PairScreen(
             PairStep.Scanning, PairStep.Connecting -> ScanScreen(
                 locking = shown == PairStep.Connecting,
                 onCode = flow::scanned,
+                onShowCode = flow::showCode,
                 onBack = { onDone(null) }
             )
+            is PairStep.Showing -> ShowCodeScreen(code = shown.code, onBack = flow::restart)
             is PairStep.Checking -> VerifyScreen(
-                computer = shown.computer,
+                computer = shown.device,
                 code = shown.code,
+                phone = shown.phone,
                 trusting = shown.trusting,
                 onTrust = flow::trust,
                 onMismatch = flow::reject,
@@ -87,11 +91,12 @@ fun PairScreen(
 }
 
 /** The screens pairing moves between; scanning and locking on share one. */
-private enum class Screen { SCAN, VERIFY, PROBLEM, DONE }
+private enum class Screen { SCAN, SHOW, VERIFY, PROBLEM, DONE }
 
 private val PairStep.screen: Screen
     get() = when (this) {
         PairStep.Scanning, PairStep.Connecting -> Screen.SCAN
+        is PairStep.Showing -> Screen.SHOW
         is PairStep.Paired -> Screen.DONE
         is PairStep.Checking -> Screen.VERIFY
         is PairStep.Failed -> Screen.PROBLEM

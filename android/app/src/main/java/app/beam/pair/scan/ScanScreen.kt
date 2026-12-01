@@ -39,13 +39,15 @@ import app.beam.ui.theme.BeamTheme
 import kotlinx.coroutines.delay
 
 /**
- * Step 1 of pairing a computer: point the camera at the code in its browser. [locking] once a
- * Beam code was read and the phone is reaching the computer.
+ * Step 1 of pairing: point the camera at the code in a computer's browser or on another phone.
+ * [locking] once a Beam code was read and the phone is reaching the device. [onShowCode] when
+ * the person would rather show this phone's code to the other phone.
  */
 @Composable
 fun ScanScreen(
     locking: Boolean,
     onCode: (String) -> Unit,
+    onShowCode: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -163,9 +165,14 @@ fun ScanScreen(
                 )
             }
             BeamTextButton(
-                text = stringResource(R.string.scan_how),
-                onClick = { explaining = true },
+                text = stringResource(R.string.scan_show_code),
+                onClick = onShowCode,
+                enabled = !locking,
                 modifier = Modifier.padding(top = 2.dp)
+            )
+            BeamTextButton(
+                text = stringResource(R.string.scan_how),
+                onClick = { explaining = true }
             )
         }
     }
