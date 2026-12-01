@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,12 +24,17 @@ import app.beam.core.clipboard.ClipLinks
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.pair.phoneName
+import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
+import app.beam.ui.OfferPrompt
+import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
 import app.beam.ui.searchingFor
 import app.beam.ui.theme.BeamTheme
 import app.beam.ui.toEngineStatus
+import app.beam.ui.waitingOffers
+import kotlinx.coroutines.launch
 
 /** Single activity hosting the Compose UI: home, and pairing a computer over it. */
 class MainActivity : ComponentActivity() {
@@ -38,6 +45,7 @@ class MainActivity : ComponentActivity() {
         val links = ClipLinks.get(this)
         val phone = phoneName(this)
         meetTrustedBrowsersWhileStarted(beam)
+        askOnScreenWhileStarted()
         setContent {
             val state by beam.state.collectAsStateWithLifecycle()
             val linked by links.linked.collectAsStateWithLifecycle()
@@ -46,6 +54,9 @@ class MainActivity : ComponentActivity() {
             val names = remember(linked) { linked.map { it.name } }
             val parts = (state as? StartupState.Ready)?.value
             val searching = searchingFor(parts, linked.size, refresh = pairingOpen)
+            val offers = waitingOffers(parts)
+            val answering = rememberCoroutineScope()
+            AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
@@ -71,6 +82,17 @@ class MainActivity : ComponentActivity() {
                                 pairingOpen = true
                             },
                             onRetry = beam::retry
+                        )
+                    }
+                    offers.firstOrNull()?.let { offer ->
+                        OfferPrompt(
+                            offer,
+                            waitingAfter = offers.size - 1,
+                            onAccept = { id -> parts?.receiving?.accept(id) },
+                            onDecline = { id ->
+                                answering.launch { parts?.receiving?.decline(id) }
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     }
                 }

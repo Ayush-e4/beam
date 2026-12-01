@@ -17,6 +17,14 @@
     <string name="beam_progress">%1$s of %2$s</string>
     <string name="beam_cancel">Cancel</string>
 
+    <string name="beam_channel_offers">Incoming files</string>
+    <string name="beam_channel_offers_description">Asks before saving files another device sends</string>
+    <string name="beam_offer_from">%1$s wants to send %2$s</string>
+    <string name="beam_offer_from_unknown">A device wants to send %1$s</string>
+    <string name="beam_offer_text">%1$s · saved to Download/Beam if you accept</string>
+    <string name="beam_accept">Accept</string>
+    <string name="beam_decline">Decline</string>
+
     <string name="beam_sent">Sent %1$s</string>
     <string name="beam_received">Received %1$s</string>
     <string name="beam_declined">%1$s was declined</string>
