@@ -146,4 +146,16 @@
     <string name="devices_phone_outdated">Phone · nearby, needs a Beam update</string>
     <string name="devices_browser_linked">Browser · linked</string>
     <string name="devices_browser_away">Browser · open Beam in it</string>
+
+    <!-- Choosing where files shared with Beam go. -->
+    <string name="choose_eyebrow">Send with Beam</string>
+    <plurals name="choose_headline">
+        <item quantity="one">Send %d file to…</item>
+        <item quantity="other">Send %d files to…</item>
+    </plurals>
+    <string name="choose_none_reachable">None of your devices is reachable yet. Open Beam on a phone on this Wi-Fi, or in a browser you\'ve paired.</string>
+    <string name="choose_no_devices">You haven\'t paired a device yet. Pair one in Beam, then share again.</string>
+    <string name="choose_open_beam">Open Beam</string>
+    <string name="choose_opening">Opening the files…</string>
+    <string name="choose_cancel">Cancel</string>
 </resources>

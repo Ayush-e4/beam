@@ -24,6 +24,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Asks where files shared with Beam go; only Beam's share window opens it. -->
+        <activity
+            android:name=".share.ChooseDeviceActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Beam.Sheet">
+            <intent-filter>
+                <action android:name="app.beam.action.CHOOSE_DEVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
