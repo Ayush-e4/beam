@@ -4,7 +4,7 @@ import { PhoneUnreachable } from './connect';
 import { ROOM_EXPIRED, RoomClosed, RoomUnreachable } from './room';
 
 /** The engine's errors carry a category (core/beam-web/src/errors.rs). */
-function category(error: unknown): string | undefined {
+export function category(error: unknown): string | undefined {
   if (error instanceof Error && 'category' in error && typeof error.category === 'string') {
     return error.category;
   }

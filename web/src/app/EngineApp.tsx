@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import type { EngineClient } from '../engine/client';
+import { shownLink } from '../engine/transfers';
 
 import { App } from './App';
 
@@ -9,12 +10,12 @@ export function EngineApp({ client, thisDevice }: { client: EngineClient; thisDe
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot);
   return (
     <App
-      link={snapshot.link}
+      link={shownLink(snapshot.link, snapshot.transfers, snapshot.offer !== null)}
       pairing={snapshot.pairing}
       clips={snapshot.clips}
       transfers={snapshot.transfers}
       offer={snapshot.offer}
-      filesReady={false}
+      filesReady
       thisDevice={thisDevice}
       actions={client.actions}
     />

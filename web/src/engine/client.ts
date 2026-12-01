@@ -5,8 +5,10 @@
  */
 import type { AppActions } from '../app/App';
 import type { ClipEntry } from '../beam/model';
+import type { SaveTarget } from '../beam/saveFiles';
 import { writeClip } from '../beam/writeClip';
 
+import { FileActions } from './clientFiles';
 import type { Command, EngineEvent, PhoneClip } from './protocol';
 import { applyEvent, INITIAL, type AppSnapshot } from './store';
 
@@ -26,6 +28,10 @@ export interface ClientOptions {
   visible?: () => boolean;
   /** Opens a screen, such as `#/clipboard` once pairing is done. */
   navigate?: (hash: string) => void;
+  /** Where received files are saved; the page's pickers and downloads by default. */
+  saveTarget?: SaveTarget;
+  /** Runs `work` after `ms` (`setTimeout` by default). */
+  later?: (work: () => void, ms: number) => void;
 }
 
 /** Sensitive items leave the screen after a minute (they never enter the history). */
@@ -33,19 +39,28 @@ const SENSITIVE_FOR_MS = 60_000;
 /** The history keeps this many items; older ones are dropped. */
 const KEEP_CLIPS = 50;
 
-const notYet = () => Promise.reject(new Error('Sending files from this browser is not ready yet'));
-
 export class EngineClient {
   private snapshot: AppSnapshot = INITIAL;
   private readonly listeners = new Set<() => void>();
   private readonly pending = new Map<number, (delivered: boolean) => void>();
   private nextId = 1;
   private wantsCode = false;
+  private readonly files: FileActions;
   readonly actions: AppActions;
 
   constructor(private readonly options: ClientOptions) {
     options.worker.listen((event) => {
       this.onEvent(event);
+    });
+    this.files = new FileActions({
+      worker: options.worker,
+      snapshot: () => this.snapshot,
+      update: (next) => {
+        this.update(next);
+      },
+      now: () => this.now(),
+      ...(options.saveTarget ? { saveTarget: options.saveTarget } : {}),
+      ...(options.later ? { later: options.later } : {}),
     });
     options.worker.send({
       type: 'start',
@@ -67,11 +82,11 @@ export class EngineClient {
       },
       sendText: (text) => this.sendText(text),
       sendImage: (image) => this.sendImage(image),
-      sendFiles: notYet,
-      cancelTransfer: () => undefined,
-      saveTransfer: notYet,
-      acceptOffer: () => undefined,
-      declineOffer: () => undefined,
+      sendFiles: this.files.sendFiles,
+      cancelTransfer: this.files.cancelTransfer,
+      saveTransfer: this.files.saveTransfer,
+      acceptOffer: this.files.acceptOffer,
+      declineOffer: this.files.declineOffer,
     };
   }
 
@@ -118,7 +133,7 @@ export class EngineClient {
   }
 
   private onEvent(event: EngineEvent): void {
-    this.update(applyEvent(this.snapshot, event));
+    this.update(applyEvent(this.snapshot, event, this.now()));
     switch (event.type) {
       case 'started':
         if (this.wantsCode || event.phones.length === 0) {
@@ -143,8 +158,13 @@ export class EngineClient {
         this.pending.get(event.id)?.(event.delivered);
         this.pending.delete(event.id);
         return;
+      case 'received':
+        this.files.received(event.id, event.files);
+        return;
       case 'unavailable':
       case 'link':
+      case 'transfer':
+      case 'offer':
         return;
     }
   }

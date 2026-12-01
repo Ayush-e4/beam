@@ -2,7 +2,13 @@
  * The messages between the page and the engine worker. The worker owns the engine, the keys
  * and every connection; the page owns the screen and the clipboard (workers can't reach it).
  */
-import type { PairingProblem, QrCode } from '../beam/model';
+import type {
+  IncomingOffer,
+  PairingProblem,
+  QrCode,
+  TransferFile,
+  TransferStatus,
+} from '../beam/model';
 
 /** A phone this browser trusts, as stored in IndexedDB. */
 export interface TrustedPhone {
@@ -31,7 +37,34 @@ export type Command =
   | { type: 'confirmPhone'; name: string }
   | { type: 'rejectPhone' }
   | { type: 'sendText'; id: number; text: string }
-  | { type: 'sendImage'; id: number; mime: string; bytes: Uint8Array };
+  | { type: 'sendImage'; id: number; mime: string; bytes: Uint8Array }
+  | { type: 'sendFiles'; id: string; files: File[] }
+  /** Stops transfer `id` in either direction. */
+  | { type: 'cancelTransfer'; id: string }
+  /** Says yes or no to the phone's offer `id`. */
+  | { type: 'answerOffer'; id: string; accept: boolean }
+  /** Hands over transfer `id`'s received files, to save them. */
+  | { type: 'readTransfer'; id: string }
+  /** Transfer `id` is saved: its files leave this browser's storage. */
+  | { type: 'forgetTransfer'; id: string };
+
+/** A transfer as the worker reports it; the page adds the timing. */
+export interface TransferUpdate {
+  id: string;
+  direction: 'in' | 'out';
+  files: TransferFile[];
+  totalBytes: number;
+  doneBytes: number;
+  status: TransferStatus;
+  problem?: string;
+}
+
+/** A received file, ready to save. */
+export interface ReceivedFile {
+  /** Where it goes, relative to the folder it is saved in. */
+  path: string;
+  file: File;
+}
 
 /** Where pairing stands, from the worker's side. */
 export type PairingUpdate =
@@ -64,4 +97,10 @@ export type EngineEvent =
   | { type: 'link'; update: LinkUpdate }
   | { type: 'clip'; clip: PhoneClip }
   /** A send finished; `delivered` is false when it failed. */
-  | { type: 'sent'; id: number; delivered: boolean };
+  | { type: 'sent'; id: number; delivered: boolean }
+  /** A transfer started, moved on or ended. */
+  | { type: 'transfer'; transfer: TransferUpdate }
+  /** The phone offers files (or, with null, the offer is no longer waiting). */
+  | { type: 'offer'; offer: IncomingOffer | null }
+  /** The files `readTransfer` asked for; null if they are gone. */
+  | { type: 'received'; id: string; files: ReceivedFile[] | null };
