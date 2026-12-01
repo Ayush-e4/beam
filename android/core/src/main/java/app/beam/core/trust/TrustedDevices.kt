@@ -13,6 +13,9 @@ import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** What kind of device was paired: phones are found on the network, browsers in rooms. */
 enum class DeviceKind { PHONE, BROWSER }
@@ -72,6 +75,10 @@ class TrustedDevices(
     }
 ) : TrustedKeys {
     private var devices: List<TrustedDevice>? = null
+    private val saved = MutableStateFlow(0L)
+
+    /** Counts the changes saved so far: collect it to read [all] again after each. */
+    val changes: StateFlow<Long> = saved.asStateFlow()
 
     /** Every trusted device, most recently paired first. */
     @Synchronized
@@ -145,6 +152,7 @@ class TrustedDevices(
         }
         writeAtomically(file, bytes.toByteArray())
         devices = updated
+        saved.value += 1
     }
 
     private fun DataOutputStream.writeDevice(device: TrustedDevice) {

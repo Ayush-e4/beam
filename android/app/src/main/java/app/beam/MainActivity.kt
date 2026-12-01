@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.beam.core.app.Beam
 import app.beam.core.app.StartupState
+import app.beam.core.app.destinations
 import app.beam.core.clipboard.ClipLinks
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
@@ -30,13 +31,16 @@ import app.beam.ui.OfferPrompt
 import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
+import app.beam.ui.rememberSendFiles
+import app.beam.ui.row
 import app.beam.ui.searchingFor
 import app.beam.ui.theme.BeamTheme
 import app.beam.ui.toEngineStatus
 import app.beam.ui.waitingOffers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Single activity hosting the Compose UI: home, and pairing a computer over it. */
+/** Single activity hosting the Compose UI: home, and pairing a device over it. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +59,9 @@ class MainActivity : ComponentActivity() {
             val parts = (state as? StartupState.Ready)?.value
             val searching = searchingFor(parts, linked.size, refresh = pairingOpen)
             val offers = waitingOffers(parts)
+            val destinations by remember(parts) { parts?.destinations() ?: flowOf(emptyList()) }
+                .collectAsStateWithLifecycle(emptyList())
+            val sendFiles = rememberSendFiles(destinations)
             val answering = rememberCoroutineScope()
             AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
@@ -81,7 +88,9 @@ class MainActivity : ComponentActivity() {
                                 pairing.begin()
                                 pairingOpen = true
                             },
-                            onRetry = beam::retry
+                            onRetry = beam::retry,
+                            devices = destinations.map { it.row() },
+                            onSend = sendFiles
                         )
                     }
                     offers.firstOrNull()?.let { offer ->
