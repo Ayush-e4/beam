@@ -3,6 +3,7 @@ package app.beam.core.transfers
 import android.content.Context
 import android.util.Log
 import app.beam.core.BeamException
+import app.beam.core.ClipLinkInterface
 import app.beam.core.DeclineReason
 import app.beam.core.Engine
 import app.beam.core.IncomingOffer
@@ -83,6 +84,25 @@ class Receiving(
     }
 
     /**
+     * Takes the offers a linked browser makes over [link] into [offers], like those that come
+     * through the listener, until the link ends or this is cancelled. Run it alongside the
+     * link ([app.beam.core.clipboard.ClipLinks.alongEachLink]). Its offers still waiting
+     * then go: the browser is gone, so nobody waits for the answer.
+     */
+    suspend fun takeOffers(link: ClipLinkInterface) {
+        val mine = mutableListOf<Long>()
+        try {
+            while (true) handle(link.nextOffer())?.let { mine += it }
+        } catch (e: BeamException) {
+            Log.i(TAG, "the link brings no more offers: ${e.reason()}")
+        } finally {
+            withContext(NonCancellable) {
+                mine.mapNotNull(::take).forEach { answer(it.offer, DeclineReason.BUSY) }
+            }
+        }
+    }
+
+    /**
      * Receives the waiting offer [id] ([selection] lists item IDs, empty for all) and returns
      * the transfer's ID, or null if it is no longer waiting.
      */
@@ -109,7 +129,8 @@ class Receiving(
         return true
     }
 
-    private suspend fun handle(offer: IncomingOffer) {
+    /** Receives [offer] at once if it continues an accepted one; otherwise it waits (its ID). */
+    private suspend fun handle(offer: IncomingOffer): Long? {
         val continues = try {
             offer.continuesInInbox(context)
         } catch (e: BeamException) {
@@ -118,9 +139,11 @@ class Receiving(
         }
         if (continues) {
             receive(offer, emptyList())
-        } else {
-            waiting.update { it + PendingOffer(nextId.getAndIncrement(), offer) }
+            return null
         }
+        val id = nextId.getAndIncrement()
+        waiting.update { it + PendingOffer(id, offer) }
+        return id
     }
 
     private fun receive(offer: IncomingOffer, selection: List<UInt>): Long {
