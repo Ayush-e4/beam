@@ -1,16 +1,22 @@
 /**
- * Received files kept in IndexedDB, so files waiting to be saved come back after a reload.
- * A database of its own, apart from the identity and trusted phones in `storage.ts`, so the
- * two can change without a shared version.
+ * Received transfers listed in IndexedDB, so files waiting to be saved come back after a
+ * reload. Only what finds the files again is kept here; the files stay in OPFS where they
+ * landed. A database of its own, apart from the identity and trusted phones in `storage.ts`,
+ * so the two can change without a shared version.
  */
-import type { ReceivedFile } from './protocol';
+import type { TransferFile } from '../beam/model';
 
-/** A received transfer as kept: its files, in the order offered. */
+/** A received transfer as kept. */
 export interface KeptTransfer {
   id: string;
   /** When it landed, in milliseconds since the epoch. */
   at: number;
-  files: ReceivedFile[];
+  /** Its files, in the order offered. */
+  files: TransferFile[];
+  /** What finds its files in OPFS again (`ReceivedTransfer.keep`). */
+  kept: Uint8Array;
+  /** Saved, with downloads still reading it: removed, not brought back, after a reload. */
+  released?: boolean;
 }
 
 /** Where kept transfers live; tests pass an in-memory one. */
@@ -23,8 +29,10 @@ export interface KeptStore {
 }
 
 const DATABASE = 'beam-received';
-const VERSION = 1;
-const TRANSFERS = 'transfers';
+/** 2: the files stay in OPFS. Version 1 kept a copy of them in a `transfers` store. */
+const VERSION = 2;
+const TRANSFERS = 'landed';
+const COPIES = 'transfers';
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -64,7 +72,11 @@ export class IndexedDbKeptStore implements KeptStore {
     }
     const req = factory.open(DATABASE, VERSION);
     req.onupgradeneeded = () => {
-      req.result.createObjectStore(TRANSFERS, { keyPath: 'id' });
+      const db = req.result;
+      if (db.objectStoreNames.contains(COPIES)) {
+        db.deleteObjectStore(COPIES);
+      }
+      db.createObjectStore(TRANSFERS, { keyPath: 'id' });
     };
     return new IndexedDbKeptStore(await request(req));
   }

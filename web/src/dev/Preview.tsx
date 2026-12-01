@@ -37,6 +37,9 @@ const log: AppActions = {
     console.warn('preview: save', id);
     return new Promise((resolve) => setTimeout(resolve, 800));
   },
+  dismissTransfer: (id) => {
+    console.warn('preview: dismiss', id);
+  },
   acceptOffer: () => {
     console.warn('preview: accept offer');
   },

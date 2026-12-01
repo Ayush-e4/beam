@@ -68,3 +68,9 @@
   font-size: 11px;
   color: var(--beam-color-label);
 }
+
+.landed__actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}

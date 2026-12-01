@@ -20,6 +20,8 @@ export interface FilesScreenProps {
   onCancel: (id: string) => void;
   /** Saves received files where the user can see them. Resolves when done or dismissed. */
   onSave: (id: string) => Promise<void>;
+  /** Lets received files go without saving them. */
+  onDismiss: (id: string) => void;
   clock?: () => number;
 }
 
@@ -34,6 +36,7 @@ export function FilesScreen({
   onSendFiles,
   onCancel,
   onSave,
+  onDismiss,
   clock,
 }: FilesScreenProps) {
   const now = useNow(true, clock, REFRESH_MS);
@@ -91,6 +94,7 @@ export function FilesScreen({
               now={now}
               saving={saving}
               onSave={save}
+              onDismiss={onDismiss}
             />
           )}
           {transfers.length === 0 && (

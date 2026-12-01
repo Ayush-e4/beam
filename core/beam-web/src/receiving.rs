@@ -12,6 +12,7 @@ use web_sys::{AbortSignal, Blob, FileSystemDirectoryHandle};
 
 use crate::BeamConnection;
 use crate::errors::beam_error;
+use crate::kept;
 use crate::opfs_staging::{OpfsStaging, StagedItem, layout, remove_staged, staged_data};
 use crate::progress::{js_number, reporting};
 use crate::stop::aborted;
@@ -98,6 +99,31 @@ impl ReceivedTransfer {
         let data = data.await.map_err(beam_error)?;
         let items = layout(&self.manifest, &[]).map_err(beam_error)?;
         items.iter().map(|item| received(&data, item)).collect()
+    }
+
+    /// What finds this transfer in OPFS again after a reload, for [`ReceivedTransfer::restore`].
+    /// A few hundred bytes: the files stay where they landed.
+    ///
+    /// # Errors
+    ///
+    /// A protocol error if the transfer can't be described (it was offered, so it can).
+    pub fn keep(&self) -> Result<Vec<u8>, JsValue> {
+        kept::pack(&self.manifest, &self.sender).map_err(beam_error)
+    }
+
+    /// The transfer [`ReceivedTransfer::keep`] described, under the OPFS folder `root`.
+    /// Reading or removing it fails with a storage error if its files are gone.
+    ///
+    /// # Errors
+    ///
+    /// A protocol error if `kept` isn't what `keep` returned.
+    pub fn restore(root: FileSystemDirectoryHandle, kept: &[u8]) -> Result<Self, JsValue> {
+        let (manifest, sender) = kept::unpack(kept).map_err(beam_error)?;
+        Ok(Self {
+            root,
+            manifest,
+            sender,
+        })
     }
 
     /// Deletes the transfer from OPFS. Save every file first: their `File`s can't be read

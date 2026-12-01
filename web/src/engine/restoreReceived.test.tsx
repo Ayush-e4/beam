@@ -50,8 +50,16 @@ describe('received files after a reload', () => {
   it('come back to the Files screen, ready to save', async () => {
     const store = new MemoryKeptStore();
     const photo = new File(['data'], 'IMG_2231.jpg');
-    await store.put({ id: 'in-7', at: landedAt, files: [{ path: 'IMG_2231.jpg', file: photo }] });
-    const shelf = new ReceivedShelf(Promise.resolve(store));
+    const kept = new Uint8Array([1, 2, 3]);
+    await store.put({ id: 'in-7', at: landedAt, files: [{ path: 'IMG_2231.jpg', size: 4 }], kept });
+    const inOpfs = {
+      files: () => Promise.resolve([{ path: 'IMG_2231.jpg', file: photo }]),
+      remove: vi.fn(() => Promise.resolve()),
+      keep: () => kept,
+    };
+    const shelf = new ReceivedShelf(Promise.resolve(store), (found) =>
+      found === kept ? Promise.resolve(inOpfs) : Promise.reject(new Error('not kept')),
+    );
     const { client, download, post } = pageAfterReload(shelf);
 
     await shelf.restore(post);
@@ -63,6 +71,7 @@ describe('received files after a reload', () => {
         onSendFiles={() => Promise.resolve()}
         onCancel={() => undefined}
         onSave={client.actions.saveTransfer}
+        onDismiss={client.actions.dismissTransfer}
         clock={() => now}
       />,
     );
@@ -75,6 +84,7 @@ describe('received files after a reload', () => {
     await client.actions.saveTransfer('in-7');
     expect(download).toHaveBeenCalledWith(photo, 'IMG_2231.jpg');
     await shelf.settled();
-    expect(store.kept.size).toBe(0); // saved, so it won't come back again
+    // Saved: it won't come back again, and its files go once downloads are done.
+    expect(store.kept.get('in-7')?.released).toBe(true);
   });
 });

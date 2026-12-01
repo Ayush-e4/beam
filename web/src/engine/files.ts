@@ -13,7 +13,7 @@ import {
   BeamHandshake,
   type BeamOffer,
   type Identity,
-  type ReceivedTransfer,
+  ReceivedTransfer,
 } from './pkg/beam_web.js';
 import { CIPHER } from './pairing';
 import type { EngineEvent, TransferUpdate } from './protocol';
@@ -251,7 +251,7 @@ export class LinkFiles {
         },
         signal,
       );
-      this.shelf.add(update.id, landedFiles(received));
+      this.shelf.add(update.id, landedFiles(received), update.files);
       const done = { ...update, doneBytes: update.totalBytes, status: 'landed' } as const;
       this.post({ type: 'transfer', transfer: done });
     } catch (error) {
@@ -261,9 +261,16 @@ export class LinkFiles {
 }
 
 /** A received transfer's files, read from and removed from where they landed in OPFS. */
-function landedFiles(received: ReceivedTransfer): Landed {
+export function landedFiles(received: ReceivedTransfer): Landed {
   return {
     files: async () => (await received.files()).map(({ path, file }) => ({ path, file })),
     remove: () => received.remove(),
+    keep: () => received.keep(),
   };
+}
+
+/** A transfer kept before a reload, found again in OPFS. */
+export async function reviveLanded(kept: Uint8Array): Promise<Landed> {
+  const root = await navigator.storage.getDirectory();
+  return landedFiles(ReceivedTransfer.restore(root, kept));
 }

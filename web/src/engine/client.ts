@@ -85,6 +85,7 @@ export class EngineClient {
       sendFiles: this.files.sendFiles,
       cancelTransfer: this.files.cancelTransfer,
       saveTransfer: this.files.saveTransfer,
+      dismissTransfer: this.files.dismissTransfer,
       acceptOffer: this.files.acceptOffer,
       declineOffer: this.files.declineOffer,
     };

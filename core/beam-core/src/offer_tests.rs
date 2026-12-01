@@ -46,6 +46,17 @@ fn small_manifest_fits_in_one_frame_and_round_trips() {
 }
 
 #[test]
+fn a_manifest_kept_on_its_own_decodes_the_same() {
+    let m = manifest(vec![
+        item(1, "photos/a.jpg", 10, Some(1_732_000_000_000)),
+        item(2, "notes/b.txt", 0, None),
+    ]);
+    let back = decode_manifest(&encode_manifest(&m).unwrap()).unwrap();
+    assert_eq!(back, m);
+    assert!(decode_manifest(&[9, 9, 9]).is_err());
+}
+
+#[test]
 fn large_manifest_spans_several_frames() {
     let items = (1..=40_000)
         .map(|n| {

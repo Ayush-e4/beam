@@ -4,7 +4,7 @@
  * block the screen. The page talks to it with `Command`s and hears `EngineEvent`s.
  */
 import type { Session } from './connect';
-import { LinkFiles } from './files';
+import { LinkFiles, reviveLanded } from './files';
 import { fromHex } from './hex';
 import { openKeptStore } from './keptStore';
 import { ClipLink } from './link';
@@ -36,7 +36,7 @@ let link: ClipLink | null = null;
 let files: LinkFiles | null = null;
 let following: AbortController | null = null;
 /** Received files waiting to be saved, kept in IndexedDB so they come back after a reload. */
-const shelf = new ReceivedShelf(openKeptStore());
+const shelf = new ReceivedShelf(openKeptStore(), reviveLanded);
 
 /** Keeps the link with `phone`: uses `first` if given, then meets the phone again whenever it drops. */
 async function follow(
