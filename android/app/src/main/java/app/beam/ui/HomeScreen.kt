@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import app.beam.ui.components.BeamButton
 import app.beam.ui.components.BeamButtonKind
 import app.beam.ui.components.BeamState
 import app.beam.ui.components.BeamStrip
+import app.beam.ui.components.BeamTextButton
 import app.beam.ui.components.Eyebrow
 import app.beam.ui.theme.BeamTheme
 
@@ -42,7 +44,7 @@ import app.beam.ui.theme.BeamTheme
  * one. [linked] names the computers linked right now; [searchingFor], a trusted computer the
  * phone is looking for while none is linked. [devices] lists every trusted device; [onSend]
  * picks files for one that is reachable; [presence] says what keeps this phone off the local
- * network.
+ * network. [running] counts transfers under way; [onTransfers] opens them and the history.
  */
 @Composable
 fun HomeScreen(
@@ -56,6 +58,8 @@ fun HomeScreen(
     devices: List<DeviceRow> = emptyList(),
     onSend: (String) -> Unit = {},
     presence: @Composable () -> Unit = {},
+    running: Int = 0,
+    onTransfers: () -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
 ) {
     val copy = homeCopy(linked.firstOrNull(), searchingFor)
@@ -67,7 +71,17 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
-        Wordmark(Modifier.padding(vertical = 16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Wordmark(Modifier.padding(vertical = 16.dp).weight(1f))
+            BeamTextButton(
+                text = if (running > 0) {
+                    pluralStringResource(R.plurals.home_transfers_running, running, running)
+                } else {
+                    stringResource(R.string.home_transfers)
+                },
+                onClick = onTransfers
+            )
+        }
         BeamStrip(
             state = copy.state,
             phone = phone,
