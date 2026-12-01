@@ -11,10 +11,12 @@ import { EngineApp } from './app/EngineApp';
 import { installTheme } from './app/theme';
 import { browserName, currentBrowser } from './device/browserName';
 import { EngineClient, startEngineWorker } from './engine/client';
+import { registerServiceWorker } from './pwa/register';
 import './styles/base.css';
 import './styles/motion.css';
 
 installTheme();
+registerServiceWorker();
 
 const container = document.getElementById('root');
 if (!container) {
