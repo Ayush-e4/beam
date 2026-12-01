@@ -45,6 +45,9 @@ class TransferRunner(
                 onEnded(TransferState.Cancelled, e)
                 registry.end(id, TransferState.Cancelled)
                 throw e
+            } catch (e: BeamException.Cancelled) {
+                cause = e // the other device cancelled it
+                TransferState.Cancelled
             } catch (e: DeviceUnreachable) {
                 cause = e
                 TransferState.Failed(e.message.orEmpty(), e.problem)

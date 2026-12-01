@@ -37,6 +37,8 @@ pub mod receiver_side;
 pub use receiver_side::{
     confirm_received, read_offer, receive_transfer, receive_transfer_noting, reject_offer,
 };
+pub mod stopping;
+pub use stopping::{receive_transfer_until, send_transfer_until};
 
 /// Stream ID used for every transfer frame (one transfer runs per connection).
 pub const TRANSFER_STREAM: u32 = 1;

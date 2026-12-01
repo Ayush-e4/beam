@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use beam_core::staging::continues;
 use beam_core::tcp::TcpAcceptor;
-use beam_core::{Connection, Manifest, Receiver, receive_transfer_noting, reject_offer};
+use beam_core::{Connection, Manifest, Receiver, receive_transfer_until, reject_offer};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
@@ -17,7 +17,7 @@ use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
 use crate::inbox::{Inbox, QUEUED_OFFERS, Queued};
 use crate::progress::{ProgressListener, reporting};
-use crate::runtime::{blocking, run};
+use crate::runtime::{blocking, run, run_stoppable};
 use crate::{
     BeamError, DeclineReason, DeviceIdentity, SessionCipher, TransferSummary, TrustedKeys,
 };
@@ -205,8 +205,9 @@ impl IncomingOffer {
     }
 
     /// Receives the offered files into `destination` (an existing folder); `selection` lists
-    /// item IDs to take, empty for all. Returns the saved paths. If it fails or is cancelled,
-    /// the sender's next attempt resumes into the same folder.
+    /// item IDs to take, empty for all. Returns the saved paths. Cancelling the call tells the
+    /// sender it was cancelled. If it fails or is cancelled, the sender's next attempt resumes
+    /// into the same folder.
     ///
     /// # Errors
     ///
@@ -223,7 +224,7 @@ impl IncomingOffer {
         let manifest = self.manifest.clone();
         let finished = self.finished.clone();
         let sender = self.peer_public_key();
-        run(&self.handle, async move {
+        run_stoppable(&self.handle, |stop| async move {
             let mut conn = take(&conn).await?;
             let transfer_id = manifest.transfer_id();
             let receiver = blocking(move || {
@@ -231,11 +232,12 @@ impl IncomingOffer {
             })
             .await?;
             let watched = receiver.progress();
-            let receiving = receive_transfer_noting(&mut conn, receiver, |_| {
+            let noting = |_: &[PathBuf]| {
                 // Remembered in memory either way; if saving the list fails, the worst case
                 // after a restart is asking the person again about files that arrived.
                 let _ = finished.insert(transfer_id);
-            });
+            };
+            let receiving = receive_transfer_until(&mut conn, receiver, noting, stop.requested());
             let saved = reporting(watched, progress, receiving).await?;
             Ok(saved
                 .into_iter()

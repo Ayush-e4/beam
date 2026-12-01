@@ -7,14 +7,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use beam_core::messages::Reason;
-use beam_core::{ReadAt, ReadableFile, SendOutcome, Sender, prepare_readable, send_transfer};
+use beam_core::{ReadAt, ReadableFile, SendOutcome, Sender, prepare_readable, send_transfer_until};
 use js_sys::{Array, Function, Uint8Array};
 use wasm_bindgen::prelude::*;
-use web_sys::{File, FileReaderSync};
+use web_sys::{AbortSignal, File, FileReaderSync};
 
 use crate::BeamConnection;
 use crate::errors::{beam_error, invalid};
 use crate::progress::{js_number, reporting};
+use crate::stop::aborted;
 
 /// A picked file, read by position. A `File` is a snapshot: if the file on disk changes or
 /// goes away after it was picked, reading it fails, and the engine reports the source changed.
@@ -92,18 +93,20 @@ impl BeamConnection {
     /// accepts. `on_progress(done, total)` is called with byte counts as the phone confirms
     /// data, at most every 100 ms and once at the end; if it throws, the transfer carries on.
     /// Returns `"delivered"` once the phone saved every file, or why it refused:
-    /// `"declined"`, `"no-space"`, `"busy"` or `"failed"`.
+    /// `"declined"`, `"no-space"`, `"busy"` or `"failed"`. When `signal` aborts, the phone
+    /// hears that the person cancelled, and this fails with `cancelled`.
     ///
     /// # Errors
     ///
     /// `invalid` if `files` holds something other than `File`s, a network error if the
-    /// connection drops, `cancelled` if the phone cancels, and a storage error if a file
+    /// connection drops, `cancelled` if either side cancels, and a storage error if a file
     /// changed or went away since it was picked.
     #[wasm_bindgen(js_name = sendFiles)]
     pub async fn send_files(
         &mut self,
         files: Array,
         on_progress: Option<Function>,
+        signal: Option<AbortSignal>,
     ) -> Result<String, JsValue> {
         let reader = FileReaderSync::new()?;
         let mut readable = Vec::new();
@@ -124,7 +127,7 @@ impl BeamConnection {
         // `send_transfer` shares the sender with its file work; here there is one thread.
         #[allow(clippy::arc_with_non_send_sync)]
         let sender = Arc::new(Mutex::new(sender));
-        let sending = send_transfer(&mut self.connection, &sender);
+        let sending = send_transfer_until(&mut self.connection, &sender, aborted(signal));
         let outcome = reporting(sending, &progress, on_progress.as_ref()).await;
         Ok(outcome_name(outcome.map_err(beam_error)?).to_owned())
     }

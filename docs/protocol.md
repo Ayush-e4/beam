@@ -339,8 +339,11 @@ compressed formats (JPEG, MP4, ZIP, etc.) are skipped.
 3. When every file is verified and published, the receiver sends an **empty `ACK`** ("done").
    The sender closes; the receiver closes once it sees that (or after 5 s).
 4. A side that fails for any reason other than the network sends `CANCEL` (failed) first. A
-   dropped connection just ends; both sides reconnect and the receiver answers the repeated
-   `OFFER` with `RESUME`.
+   side the person stops sends `CANCEL` (user declined), then reads and drops what still
+   arrives until the peer hangs up, so a peer busy writing still reads it; either way the peer
+   ends the transfer as cancelled, not as a network failure. The receiver keeps its part, so a
+   later `OFFER` of the same transfer still resumes. A dropped connection just ends; both sides
+   reconnect and the receiver answers the repeated `OFFER` with `RESUME`.
 5. If the link drops after the receiver published but before the sender saw `done`, the sender
    offers again. The receiver, which remembers finished transfer IDs, answers `RESUME` listing
    every chunk, then `done`; nothing is sent twice and no duplicate files appear.

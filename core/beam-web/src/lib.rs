@@ -15,6 +15,7 @@ mod progress;
 mod qr;
 mod receiving;
 mod sending;
+mod stop;
 
 use beam_core::{
     Cipher, Connection, Frame, FrameType, Handshake, PairingInvite, PublicKey, Role, StaticKeypair,

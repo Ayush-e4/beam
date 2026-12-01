@@ -3,14 +3,14 @@
 use std::future::Future;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use beam_core::{Connection, Handshake, Sender, send_transfer, tcp};
+use beam_core::{Connection, Handshake, Sender, send_transfer_until, tcp};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::lookup_host;
 use tokio::runtime::Handle;
 
 use crate::network::over;
 use crate::progress::{ProgressListener, reporting};
-use crate::runtime::run;
+use crate::runtime::{Stop, run_stoppable};
 use crate::types::peer_key;
 use crate::{BeamError, DeviceIdentity, SendResult, SessionCipher, TransferSummary};
 
@@ -87,17 +87,18 @@ impl OutgoingTransfer {
             let handshake = Handshake::known_initiator(identity.keypair(), cipher.into(), peer)?;
             Ok(tcp::connect_prepared(addr, handshake, over(network)).await?)
         };
-        run(&self.handle, self.sending(connect, progress)).await
+        run_stoppable(&self.handle, |stop| self.sending(connect, progress, stop)).await
     }
 }
 
 impl OutgoingTransfer {
     /// One attempt: waits for any other attempt to end, connects with `connect` and sends,
-    /// reporting to `progress`.
+    /// reporting to `progress`. Once `stop` is asked for, the receiver hears it was cancelled.
     pub(crate) fn sending<S, C>(
         &self,
         connect: C,
         progress: Arc<dyn ProgressListener>,
+        stop: Stop,
     ) -> impl Future<Output = Result<SendResult, BeamError>> + Send + 'static
     where
         S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -114,7 +115,8 @@ impl OutgoingTransfer {
             // Boxed: the transfer's state is large, and callers hold this future.
             let outcome = Box::pin(reporting(watched, progress, async {
                 let mut conn = connect.await?;
-                Ok::<_, BeamError>(send_transfer(&mut conn, &sender).await?)
+                let stopped = stop.requested();
+                Ok::<_, BeamError>(send_transfer_until(&mut conn, &sender, stopped).await?)
             }))
             .await?;
             Ok(outcome.into())

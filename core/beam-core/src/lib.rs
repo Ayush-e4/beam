@@ -108,7 +108,7 @@ pub use storage_file::StorageFile;
 #[cfg(any(feature = "native", target_family = "wasm"))]
 pub use transfer::{
     SendOutcome, confirm_received, read_offer, receive_transfer, receive_transfer_noting,
-    reject_offer, send_transfer,
+    receive_transfer_until, reject_offer, send_transfer, send_transfer_until,
 };
 pub use transfer_staging::TransferStaging;
 pub use verification::VerificationCode;

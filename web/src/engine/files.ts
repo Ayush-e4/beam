@@ -6,6 +6,7 @@
  */
 import type { TransferFile } from '../beam/model';
 
+import { abortable, afterGrace } from './abortable';
 import { category } from './problems';
 import {
   BeamConnection,
@@ -56,21 +57,6 @@ interface Waiting {
   answer: (accept: boolean) => void;
 }
 
-/**
- * `stream`'s halves behind pipes that `signal` cuts: aborting resets the stream, which ends the
- * transfer on it at both ends. The engine holds the halves it is given, so it can't be
- * stopped from outside otherwise.
- */
-function abortable(stream: WebTransportBidirectionalStream, signal: AbortSignal) {
-  const inbound = new TransformStream<Uint8Array, Uint8Array>();
-  const outbound = new TransformStream<Uint8Array, Uint8Array>();
-  const ignore = () => undefined; // the transfer itself reports the failure
-  stream.readable.pipeTo(inbound.writable, { signal }).catch(ignore);
-  const toPhone = stream.writable as WritableStream<Uint8Array>;
-  outbound.readable.pipeTo(toPhone, { signal }).catch(ignore);
-  return { readable: inbound.readable, writable: outbound.writable };
-}
-
 export class LinkFiles {
   private waiting: Waiting | null = null;
   private stopped = false;
@@ -100,13 +86,18 @@ export class LinkFiles {
     this.post({ type: 'transfer', transfer: update });
     try {
       const stream = await this.transport.createBidirectionalStream();
-      const connection = await this.open(abortable(stream, this.track(id)));
-      const outcome = await connection.sendFiles(files, (done: number, total: number) => {
-        this.post({
-          type: 'transfer',
-          transfer: { ...update, doneBytes: done, totalBytes: total },
-        });
-      });
+      const signal = this.track(id);
+      const connection = await this.open(abortable(stream, afterGrace(signal)));
+      const outcome = await connection.sendFiles(
+        files,
+        (done: number, total: number) => {
+          this.post({
+            type: 'transfer',
+            transfer: { ...update, doneBytes: done, totalBytes: total },
+          });
+        },
+        signal,
+      );
       connection.free();
       const refusal = REFUSALS[outcome];
       const ended: TransferUpdate =
@@ -206,7 +197,7 @@ export class LinkFiles {
     let connection: BeamConnection;
     let offer: BeamOffer;
     try {
-      connection = await this.open(abortable(stream, control.signal));
+      connection = await this.open(abortable(stream, afterGrace(control.signal)));
       offer = await connection.readOffer();
     } catch (error) {
       console.warn('Ignored a stream that brought no offer', error);
@@ -232,7 +223,8 @@ export class LinkFiles {
     }
     this.running.set(id, control);
     try {
-      await this.receive(connection, offer, { id, direction: 'in', files, totalBytes });
+      const start = { id, direction: 'in', files, totalBytes } as const;
+      await this.receive(connection, offer, start, control.signal);
     } finally {
       this.running.delete(id);
     }
@@ -242,17 +234,23 @@ export class LinkFiles {
     connection: BeamConnection,
     offer: BeamOffer,
     start: Omit<TransferUpdate, 'doneBytes' | 'status'>,
+    signal: AbortSignal,
   ): Promise<void> {
     const update: TransferUpdate = { ...start, doneBytes: 0, status: 'moving' };
     this.post({ type: 'transfer', transfer: update });
     try {
       const root = await navigator.storage.getDirectory();
-      const received = await connection.receive(offer, root, (done: number, total: number) => {
-        this.post({
-          type: 'transfer',
-          transfer: { ...update, doneBytes: done, totalBytes: total },
-        });
-      });
+      const received = await connection.receive(
+        offer,
+        root,
+        (done: number, total: number) => {
+          this.post({
+            type: 'transfer',
+            transfer: { ...update, doneBytes: done, totalBytes: total },
+          });
+        },
+        signal,
+      );
       landed.set(update.id, received);
       const done = { ...update, doneBytes: update.totalBytes, status: 'landed' } as const;
       this.post({ type: 'transfer', transfer: done });
