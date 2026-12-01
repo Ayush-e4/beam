@@ -22,10 +22,17 @@ internal object Mdns {
             context.checkSelfPermission(LOCAL_NETWORK_PERMISSION) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            throw DiscoveryException("the local network permission hasn't been granted")
+            throw DiscoveryException(
+                "the local network permission hasn't been granted",
+                permissionDenied = true
+            )
         }
     }
 }
 
 /** Discovery could not start or stopped working; [message] says why. */
-class DiscoveryException(message: String) : Exception(message)
+class DiscoveryException(
+    message: String,
+    /** True when the person hasn't allowed Beam on the local network (Android 17+). */
+    val permissionDenied: Boolean = false
+) : Exception(message)
