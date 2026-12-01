@@ -40,14 +40,15 @@ import app.beam.ui.components.Eyebrow
 import app.beam.ui.theme.BeamTheme
 
 /**
- * Step 2 of pairing a computer: the person compares [code] with the one on [computer]'s
- * screen, names it, and opens the beam, or says the codes don't match. [trusting] while the
- * yes is saved.
+ * Step 2 of pairing: the person compares [code] with the one on [computer]'s screen (another
+ * [phone], or a computer), names it, and pairs (opening the beam to a computer), or says the
+ * codes don't match. [trusting] while the yes is saved.
  */
 @Composable
 fun VerifyScreen(
     computer: String,
     code: String,
+    phone: Boolean,
     trusting: Boolean,
     onTrust: (name: String) -> Unit,
     onMismatch: () -> Unit,
@@ -91,6 +92,7 @@ fun VerifyScreen(
                 onName = { name = it },
                 onDone = { onTrust(name) },
                 enabled = !trusting,
+                phone = phone,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp)
             )
         }
@@ -100,7 +102,11 @@ fun VerifyScreen(
         ) {
             BeamButton(
                 text = stringResource(
-                    if (trusting) R.string.verify_opening else R.string.verify_open
+                    when {
+                        trusting -> R.string.verify_opening
+                        phone -> R.string.verify_pair_phone
+                        else -> R.string.verify_open
+                    }
                 ),
                 onClick = { onTrust(name) },
                 kind = BeamButtonKind.Laser,
@@ -125,10 +131,13 @@ private fun NameField(
     onName: (String) -> Unit,
     onDone: () -> Unit,
     enabled: Boolean,
+    phone: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = BeamTheme.colors
-    val label = stringResource(R.string.verify_name_label)
+    val label = stringResource(
+        if (phone) R.string.verify_name_phone_label else R.string.verify_name_label
+    )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Eyebrow(label)
         OutlinedTextField(

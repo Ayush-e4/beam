@@ -23,11 +23,12 @@ class VerifyScreenTest {
     private var trusted: String? = null
     private var mismatched = false
 
-    private fun show(trusting: Boolean = false) = compose.setContent {
+    private fun show(trusting: Boolean = false, phone: Boolean = false) = compose.setContent {
         BeamTheme {
             VerifyScreen(
                 computer = "Chrome on macOS",
                 code = "073 828",
+                phone = phone,
                 trusting = trusting,
                 onTrust = { trusted = it },
                 onMismatch = { mismatched = true },
@@ -65,5 +66,13 @@ class VerifyScreenTest {
         show(trusting = true)
         compose.onNodeWithText("Opening the beam…").assertIsNotEnabled()
         compose.onNodeWithText("The codes don't match").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aPhoneIsNamedAndPairedAsAPhone() {
+        show(phone = true)
+        compose.onNodeWithContentDescription("Name this phone").performTextReplacement("Pixel")
+        compose.onNodeWithText("Pair this phone").performClick()
+        assertEquals("Pixel", trusted)
     }
 }
