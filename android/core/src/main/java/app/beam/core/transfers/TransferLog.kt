@@ -22,7 +22,8 @@ internal fun historyOutcome(state: TransferState.Ended, cause: Throwable?): Pair
         TransferState.Done -> Outcome.DONE to null
         is TransferState.Declined -> Outcome.DECLINED to state.reason.name
         TransferState.Cancelled ->
-            if (cause?.isByPerson() == true) {
+            // By the person here, or by the other device (which says so since it sends CANCEL).
+            if (cause?.isByPerson() == true || cause is BeamException.Cancelled) {
                 Outcome.CANCELLED to null
             } else {
                 Outcome.INTERRUPTED to null

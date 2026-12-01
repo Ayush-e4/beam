@@ -68,6 +68,14 @@ class TransferRunnerTest {
     }
 
     @Test
+    fun `the other device cancelling ends it as cancelled`() {
+        val id = runner.start(Direction.RECEIVING, "a", 1) {
+            throw BeamException.Cancelled("the sender cancelled")
+        }
+        assertEquals(TransferState.Cancelled, ended(id))
+    }
+
+    @Test
     fun `engine and storage errors end it as failed with the reason`() {
         val engine = runner.start(Direction.RECEIVING, "a", 1) {
             throw BeamException.Network("the link dropped", NetworkFailure.OTHER)

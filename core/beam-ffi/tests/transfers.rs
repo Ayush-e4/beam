@@ -244,7 +244,10 @@ async fn a_cancelled_receive_resumes_on_the_next_attempt() {
         }
     };
     let (first, ()) = tokio::join!(t.send(&outgoing, Recorder::watching(0)), cancel);
-    assert!(first.is_err(), "{first:?}");
+    assert!(
+        matches!(first, Err(BeamError::Cancelled { .. })),
+        "the laptop hears it was cancelled, not that the network failed: {first:?}"
+    );
 
     // The same transfer again: the phone starts from what it kept.
     let resumed = Recorder::watching(0);

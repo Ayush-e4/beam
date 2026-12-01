@@ -28,7 +28,9 @@ pub struct Connection<S> {
     code: VerificationCode,
     inbox: VecDeque<Frame>,
     read_buf: Box<[u8]>,
+    /// The sealed frame being written, and how much of it is on the stream.
     out: Vec<u8>,
+    written: usize,
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
@@ -57,6 +59,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
             inbox: VecDeque::new(),
             read_buf: vec![0u8; READ_BUF_LEN].into_boxed_slice(),
             out: Vec::new(),
+            written: 0,
         })
     }
 
@@ -74,17 +77,40 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
 
     /// Encrypts and sends one frame.
     ///
+    /// Cancel-safe in the sense that matters for the stream: if the future is dropped part way
+    /// through writing a frame, the next call finishes writing that frame before its own, so
+    /// the peer never sees a torn frame. This is what lets a stopped transfer still say
+    /// `CANCEL` (see [`crate::transfer`]).
+    ///
     /// # Errors
     ///
     /// Returns a network error if the stream fails, or a session error if the session broke.
     pub async fn send(&mut self, frame: &Frame) -> Result<()> {
+        self.write_pending().await?;
         self.out.clear();
+        self.written = 0;
         self.session.seal(frame, &mut self.out)?;
-        self.stream
-            .write_all(&self.out)
-            .await
-            .map_err(BeamError::network)?;
+        self.write_pending().await?;
         self.stream.flush().await.map_err(BeamError::network)
+    }
+
+    /// Writes what is left of the frame in `out`.
+    async fn write_pending(&mut self) -> Result<()> {
+        while self.written < self.out.len() {
+            let wrote = self
+                .stream
+                .write(&self.out[self.written..])
+                .await
+                .map_err(BeamError::network)?;
+            if wrote == 0 {
+                return Err(BeamError::network(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "the stream took no more bytes",
+                )));
+            }
+            self.written += wrote;
+        }
+        Ok(())
     }
 
     /// Waits for the next frame. Returns `None` when the peer closed the connection cleanly

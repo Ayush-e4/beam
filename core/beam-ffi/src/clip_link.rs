@@ -13,7 +13,7 @@ use crate::clip::ReceivedClip;
 use crate::incoming::IncomingOffer;
 use crate::outgoing::OutgoingTransfer;
 use crate::progress::ProgressListener;
-use crate::runtime::run;
+use crate::runtime::{run, run_stoppable};
 use crate::{BeamError, SendResult};
 
 /// Items waiting to be sent or handed over, per direction.
@@ -179,7 +179,7 @@ impl ClipLink {
     }
 
     /// Sends `transfer` to the browser on a stream of its own, reporting to `progress`.
-    /// Cancelling the call drops that stream; calling again resumes.
+    /// Cancelling the call tells the browser it was cancelled; calling again resumes.
     ///
     /// # Errors
     ///
@@ -192,7 +192,10 @@ impl ClipLink {
     ) -> Result<SendResult, BeamError> {
         let files = self.files()?;
         let connect = async move { files.open().await };
-        run(&self.handle, transfer.sending(connect, progress)).await
+        run_stoppable(&self.handle, |stop| {
+            transfer.sending(connect, progress, stop)
+        })
+        .await
     }
 
     /// Ends the link cleanly: the other device sees it close. Items already queued go first.

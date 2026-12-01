@@ -112,3 +112,19 @@ async fn garbage_handshake_is_a_crypto_error() {
     let err = Connection::establish(b, r).await.err().unwrap();
     assert_eq!(err.category(), ErrorCategory::Crypto);
 }
+
+#[tokio::test]
+async fn a_send_stopped_part_way_is_finished_before_the_next() {
+    let (mut a, mut b) = connected().await;
+    let big = Frame::new(FrameType::Chunk, 1, vec![7; PIPE_CAPACITY * 2]).unwrap();
+    let stopped = tokio::time::timeout(std::time::Duration::from_millis(20), a.send(&big)).await;
+    assert!(
+        stopped.is_err(),
+        "the pipe fills, so the first send stops part way"
+    );
+    let reading = tokio::spawn(async move { (b.recv().await.unwrap(), b.recv().await.unwrap()) });
+    a.send(&ping(1)).await.unwrap();
+    let (first, second) = reading.await.unwrap();
+    assert_eq!(first, Some(big), "the torn frame arrives whole");
+    assert_eq!(second, Some(ping(1)));
+}

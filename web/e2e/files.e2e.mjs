@@ -1,8 +1,9 @@
 // Files between the real web app and the phone app's engine (`browser_files_peer`), the way
 // people will move them: after pairing through the signaling service, the user drops a file
-// on the Files screen (the phone accepts it), then another (the phone declines it). The phone
-// then offers a file; the user receives it and saves it (as a download, the path every
-// browser has). The clipboard link keeps working alongside.
+// on the Files screen (the phone accepts it), then another (the phone declines it), then a big
+// one they cancel part way (the phone sees it cancelled). The phone then offers a file; the
+// user receives it and saves it (as a download, the path every browser has). The clipboard
+// link keeps working alongside.
 // Usage (tools/web-app-test.sh runs it):
 //   node files.e2e.mjs <web/dist built for the signaling service> <browser_files_peer> <ws://signaling>
 import { createHash, randomBytes } from 'node:crypto';
@@ -52,9 +53,14 @@ try {
     const accepted = randomBytes(5 * MIB);
     const fromPhone = randomBytes(2 * MIB);
     await mkdir(path.join(dir, 'inbox'));
-    const picks = { accepted: path.join(dir, 'report.bin'), declined: path.join(dir, 'skip.txt') };
+    const picks = {
+        accepted: path.join(dir, 'report.bin'),
+        declined: path.join(dir, 'skip.txt'),
+        cancelled: path.join(dir, 'too-big.bin'),
+    };
     await writeFile(picks.accepted, accepted);
     await writeFile(picks.declined, 'not wanted');
+    await writeFile(picks.cancelled, randomBytes(64 * MIB));
     const toSend = path.join(dir, 'from-phone.bin');
     await writeFile(toSend, fromPhone);
 
@@ -72,6 +78,7 @@ try {
     await code.waitFor({ timeout: STEP_MS });
     const invite = await code.getAttribute('data-invite');
 
+    process.env.BEAM_PEER_CANCEL = '1'; // the peer receives the third offer slowly
     const peer = startPeer(peerBin, [invite, path.join(dir, 'inbox'), toSend]);
     let socket;
     try {
@@ -90,6 +97,24 @@ try {
         await peer.line('DECLINED files=1', STEP_MS);
         await page.getByText('Not sent · Desk phone said no').waitFor({ timeout: STEP_MS });
         check(true, 'the app shows when the phone says no');
+
+        await picker.setInputFiles(picks.cancelled);
+        const moving = page.getByRole('progressbar', { name: /too-big\.bin/ });
+        await moving.waitFor({ timeout: STEP_MS });
+        await page.waitForFunction(
+            () =>
+                Number(
+                    document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'),
+                ) > 0,
+            undefined,
+            { timeout: STEP_MS },
+        );
+        await page.getByRole('button', { name: 'Cancel' }).first().click();
+        await page.getByText(/^Cancelled · /).waitFor({ timeout: STEP_MS });
+        check(
+            (await peer.line('CANCELLED ', STEP_MS)) === 'files=1',
+            'cancelling stops the phone too',
+        );
 
         await page.getByRole('button', { name: /^Receive 1 item/ }).click({ timeout: STEP_MS });
         await peer.line('SENT Delivered', STEP_MS);

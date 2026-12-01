@@ -5,15 +5,16 @@
 use std::fmt::Write as _;
 
 use beam_core::messages::Reason;
-use beam_core::{Manifest, Receiver, read_offer, receive_transfer, reject_offer};
+use beam_core::{Manifest, Receiver, read_offer, receive_transfer_until, reject_offer};
 use js_sys::{Array, Function};
 use wasm_bindgen::prelude::*;
-use web_sys::{Blob, FileSystemDirectoryHandle};
+use web_sys::{AbortSignal, Blob, FileSystemDirectoryHandle};
 
 use crate::BeamConnection;
 use crate::errors::beam_error;
 use crate::opfs_staging::{OpfsStaging, StagedItem, layout, remove_staged, staged_data};
 use crate::progress::{js_number, reporting};
+use crate::stop::aborted;
 
 /// Files the phone offers to send.
 #[wasm_bindgen]
@@ -152,18 +153,20 @@ impl BeamConnection {
     /// Accepts `offer` and receives every file into OPFS under `root` (from
     /// `navigator.storage.getDirectory()`), resuming earlier progress of the same transfer.
     /// `on_progress(done, total)` is called with byte counts as data arrives, at most every
-    /// 100 ms and once at the end; if it throws, the transfer carries on.
+    /// 100 ms and once at the end; if it throws, the transfer carries on. When `signal`
+    /// aborts, the phone hears that the person cancelled, and this fails with `cancelled`.
     ///
     /// # Errors
     ///
     /// A storage error if OPFS fails (or another tab has this transfer open), a network error
-    /// if the connection drops, `cancelled` if the phone cancels, and protocol or integrity
+    /// if the connection drops, `cancelled` if either side cancels, and protocol or integrity
     /// errors for bad data.
     pub async fn receive(
         &mut self,
         offer: BeamOffer,
         root: FileSystemDirectoryHandle,
         on_progress: Option<Function>,
+        signal: Option<AbortSignal>,
     ) -> Result<ReceivedTransfer, JsValue> {
         let sender = self.connection.peer().as_bytes().to_vec();
         let staging = OpfsStaging::open(&root, &offer.manifest, &[], &sender).await;
@@ -171,7 +174,8 @@ impl BeamConnection {
         let receiver = Receiver::open_staged(offer.manifest.clone(), &[], staging);
         let receiver = receiver.map_err(beam_error)?;
         let progress = receiver.progress();
-        let receiving = receive_transfer(&mut self.connection, receiver);
+        let stop = aborted(signal);
+        let receiving = receive_transfer_until(&mut self.connection, receiver, |_| {}, stop);
         reporting(receiving, &progress, on_progress.as_ref())
             .await
             .map_err(beam_error)?;

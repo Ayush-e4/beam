@@ -104,8 +104,8 @@ class TransferTest {
                 receive.cancel()
                 val first = withTimeout(30_000) { send.await() }
                 assertTrue(
-                    "the sender saw the link drop",
-                    first.exceptionOrNull() is BeamException.Network
+                    "the sender hears it was cancelled: ${first.exceptionOrNull()}",
+                    first.exceptionOrNull() is BeamException.Cancelled
                 )
 
                 val resumed = Recorder()

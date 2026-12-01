@@ -33,6 +33,11 @@ class TransferLogTest {
             historyOutcome(TransferState.Cancelled, CancelledByPerson())
         )
         assertEquals(
+            "the other device cancelled it",
+            Outcome.CANCELLED to null,
+            historyOutcome(TransferState.Cancelled, BeamException.Cancelled("cancelled"))
+        )
+        assertEquals(
             "Android stopped it",
             Outcome.INTERRUPTED to null,
             historyOutcome(TransferState.Cancelled, CancellationException("stopped"))

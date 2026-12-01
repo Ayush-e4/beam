@@ -115,3 +115,7 @@ required-features = ["native"]
 [[example]]
 name = "webtransport_peer"
 required-features = ["native"]
+
+[[test]]
+name = "transfer_stopping"
+required-features = ["native"]

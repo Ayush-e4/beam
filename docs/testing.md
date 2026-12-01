@@ -185,7 +185,11 @@ app's engine (`browser_pairing_peer`) in headless Chromium, through the signalin
 Wrangler (`web/e2e/pairing.e2e.mjs`). The app shows a code; the peer reads it off the page and
 posts its sealed offer in the code's room; both must show the same verification code, the app
 must suggest the phone's own name, trust it under the name typed in, and still know it after a
-reload. In development, `/?preview` shows every screen and state with sample data instead.
+reload. It then moves files both ways through the Files screen with `browser_files_peer`
+(`web/e2e/files.e2e.mjs`): one the phone accepts, one it declines, and a big one the person
+cancels part way, which the phone must see as cancelled (`BEAM_PEER_CANCEL=1` makes the peer
+receive that one slowly). In development, `/?preview` shows every screen and state with sample
+data instead.
 
 ### Website (Next.js)
 
