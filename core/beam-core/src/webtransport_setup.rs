@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use h3::ext::Protocol;
-use h3_webtransport::server::{AcceptedBi, WebTransportSession};
+use h3_webtransport::server::WebTransportSession;
 use http::{Method, Response, StatusCode};
 
 use crate::Result;
-use crate::webtransport::{BrowserStream, PATH, Session, network};
+use crate::webtransport::{BrowserSession, BrowserStream, PATH, Session, network};
 
 /// Runs HTTP/3 on `connection` until the browser asks for a WebTransport session at
 /// [`PATH`], then waits for the session's first bidirectional stream.
@@ -51,24 +51,5 @@ pub(crate) async fn open_session(connection: quinn::Connection) -> Result<Browse
 }
 
 async fn first_stream(session: Arc<Session>) -> Result<BrowserStream> {
-    loop {
-        match session.accept_bi().await.map_err(network)? {
-            Some(AcceptedBi::BidiStream(_, stream)) => {
-                return Ok(BrowserStream::new(stream, session));
-            }
-            // A plain HTTP request inside the session: not something Beam serves.
-            Some(AcceptedBi::Request(_, mut stream)) => {
-                let refused = Response::builder()
-                    .status(StatusCode::NOT_FOUND)
-                    .body(())
-                    .map_err(network)?;
-                stream.send_response(refused).await.map_err(network)?;
-            }
-            None => {
-                return Err(network(
-                    "browser closed its session before opening a stream",
-                ));
-            }
-        }
-    }
+    BrowserSession::new(session).accept_stream().await
 }

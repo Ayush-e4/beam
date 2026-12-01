@@ -2,30 +2,28 @@
 //!
 //! Browsers can't open TCP or plain QUIC connections, but they can open a WebTransport session
 //! (HTTP/3 over QUIC) to a server whose certificate they pin by hash. The phone runs this
-//! server; the browser opens a session at [`PATH`] and then one bidirectional stream, which
-//! carries Beam's Noise handshake and encrypted session exactly as TCP does. TLS only protects
-//! the QUIC packets; who is on the other end is proven by the Noise handshake.
+//! server; the browser opens a session at [`PATH`] and then a bidirectional stream, which
+//! carries Beam's Noise handshake and encrypted session exactly as TCP does. Transfers use
+//! further streams of the same session ([`BrowserSession`]). TLS only protects the QUIC
+//! packets; who is on the other end is proven by the Noise handshake on each stream.
 
 use std::collections::HashMap;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
-use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::task::{Context, Poll};
 use std::time::Duration;
 
 use bytes::Bytes;
 use h3_webtransport::server::WebTransportSession;
-use h3_webtransport::stream::BidiStream;
 use quinn::crypto::rustls::QuicServerConfig;
 use quinn::{Endpoint, Incoming, ServerConfig, VarInt};
 use time::OffsetDateTime;
-use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
 use crate::webtransport_setup::open_session;
+pub use crate::webtransport_stream::{BrowserSession, BrowserStream};
 use crate::{BeamError, Result, quic, quic_tls, udp_socket, webtransport_cert};
 
 /// Where a browser opens its WebTransport session.
@@ -199,53 +197,6 @@ impl Drop for Slot {
                 now.by_address.remove(&self.address);
             }
         }
-    }
-}
-
-/// The bidirectional stream a browser's session opened. It keeps the session open while it
-/// lives; hand it to [`crate::Connection::establish`] like a TCP stream.
-pub struct BrowserStream {
-    stream: BidiStream<h3_quinn::BidiStream<Bytes>, Bytes>,
-    _session: Arc<Session>,
-}
-
-impl BrowserStream {
-    pub(crate) const fn new(
-        stream: BidiStream<h3_quinn::BidiStream<Bytes>, Bytes>,
-        session: Arc<Session>,
-    ) -> Self {
-        Self {
-            stream,
-            _session: session,
-        }
-    }
-}
-
-impl AsyncRead for BrowserStream {
-    fn poll_read(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stream).poll_read(cx, buf)
-    }
-}
-
-impl AsyncWrite for BrowserStream {
-    fn poll_write(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &[u8],
-    ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.stream).poll_write(cx, buf)
-    }
-
-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stream).poll_flush(cx)
-    }
-
-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stream).poll_shutdown(cx)
     }
 }
 

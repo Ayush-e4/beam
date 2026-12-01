@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the WebAssembly engine and the native test peers, then pairs them in headless Chromium
 # (core/beam-web/e2e/handshake.e2e.mjs), the peer sends files into the engine's worker
-# (receive.e2e.mjs) and receives files picked in the page (send.e2e.mjs), and the phone app's
+# (receive.e2e.mjs) and receives files picked in the page (send.e2e.mjs), both on further
+# streams of one session while the first stays open (streams.e2e.mjs), and the phone app's
 # engine pairs with the browser (phone-pairing.e2e.mjs), keeps a clipboard link with it
 # (clipboard.e2e.mjs) and meets it again in their room on the signaling service, run here under
 # Wrangler (meeting.e2e.mjs). Then runs beam-web's browser-only Rust
@@ -40,6 +41,8 @@ node "$root/core/beam-web/e2e/handshake.e2e.mjs" \
 node "$root/core/beam-web/e2e/receive.e2e.mjs" \
   "$target/beam-web-pkg" "$target/debug/examples/webtransport_peer"
 node "$root/core/beam-web/e2e/send.e2e.mjs" \
+  "$target/beam-web-pkg" "$target/debug/examples/webtransport_peer"
+node "$root/core/beam-web/e2e/streams.e2e.mjs" \
   "$target/beam-web-pkg" "$target/debug/examples/webtransport_peer"
 node "$root/core/beam-web/e2e/phone-pairing.e2e.mjs" \
   "$target/beam-web-pkg" "$target/debug/examples/browser_pairing_peer"
