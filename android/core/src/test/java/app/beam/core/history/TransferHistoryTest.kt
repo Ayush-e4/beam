@@ -137,4 +137,15 @@ class TransferHistoryTest {
         file.writeBytes(byteArrayOf(9, 0, 0, 0, 0))
         assertThrows(IOException::class.java) { TransferHistory(file).all() }
     }
+
+    @Test
+    fun `each saved change is counted, so screens read it again`() {
+        val history = TransferHistory(file)
+        assertEquals(0L, history.changes.value)
+        history.record(entry("1", 10))
+        history.notDelivered("1", 20) // a received entry: nothing changes
+        assertEquals(1L, history.changes.value)
+        history.clear()
+        assertEquals(2L, history.changes.value)
+    }
 }

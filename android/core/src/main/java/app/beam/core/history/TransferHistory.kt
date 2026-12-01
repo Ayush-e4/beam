@@ -5,6 +5,9 @@ import app.beam.core.storage.writeAtomically
 import app.beam.core.transfers.Direction
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What this device sent and received, newest first, kept in [file] (not backed up). It holds
@@ -13,6 +16,10 @@ import java.io.IOException
  */
 class TransferHistory(private val file: File) {
     private var entries: List<HistoryEntry>? = null
+    private val saved = MutableStateFlow(0L)
+
+    /** Counts the changes saved so far: collect it to read [all] again after each. */
+    val changes: StateFlow<Long> = saved.asStateFlow()
 
     /** Every entry, newest first. */
     @Synchronized
@@ -84,6 +91,7 @@ class TransferHistory(private val file: File) {
     private fun save(updated: List<HistoryEntry>) {
         writeAtomically(file, HistoryFormat.encode(updated))
         entries = updated
+        saved.value += 1
     }
 
     /** Keeps the entry small, and within what the file format can hold. */

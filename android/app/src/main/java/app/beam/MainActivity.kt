@@ -24,9 +24,11 @@ import app.beam.core.app.Beam
 import app.beam.core.app.StartupState
 import app.beam.core.app.destinations
 import app.beam.core.clipboard.ClipLinks
+import app.beam.core.transfers.Transfers
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.pair.phoneName
+import app.beam.transfers.TransfersRoute
 import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
 import app.beam.ui.OfferPrompt
@@ -44,7 +46,7 @@ import app.beam.ui.waitingOffers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Single activity hosting the Compose UI: home, and pairing a device over it. */
+/** Single activity hosting the Compose UI: home, with pairing and transfers over it. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +61,9 @@ class MainActivity : ComponentActivity() {
             val linked by links.linked.collectAsStateWithLifecycle()
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
+            var transfersOpen by rememberSaveable { mutableStateOf(false) }
+            val transfers by remember { Transfers.get(this).registry.transfers }
+                .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
             val parts = (state as? StartupState.Ready)?.value
             val searching = searchingFor(parts, linked.size, refresh = pairingOpen)
@@ -75,7 +80,9 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
                 ) {
-                    if (pairingOpen) {
+                    if (transfersOpen) {
+                        TransfersRoute(onBack = { transfersOpen = false })
+                    } else if (pairingOpen) {
                         PairScreen(
                             flow = pairing.flow,
                             onRetryStart = beam::retry,
@@ -100,7 +107,9 @@ class MainActivity : ComponentActivity() {
                             onSend = sendFiles,
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
-                            }
+                            },
+                            running = transfers.count { it.isRunning },
+                            onTransfers = { transfersOpen = true }
                         )
                     }
                     offers.firstOrNull()?.let { offer ->

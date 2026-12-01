@@ -169,4 +169,32 @@
     <string name="presence_allow">Allow</string>
     <string name="presence_settings">Open settings</string>
     <string name="presence_retry">Try again</string>
+
+    <!-- Transfers: under way, and the history. -->
+    <string name="home_transfers">Transfers</string>
+    <plurals name="home_transfers_running">
+        <item quantity="one">Transfers · %d running</item>
+        <item quantity="other">Transfers · %d running</item>
+    </plurals>
+    <string name="transfers_title">Transfers</string>
+    <string name="transfers_now">Now</string>
+    <string name="transfers_history">History</string>
+    <string name="transfers_clear">Clear history</string>
+    <string name="transfers_empty">Nothing sent or received yet.</string>
+    <string name="transfers_unreadable">Beam couldn\'t read the history. Clear it to start a new one.</string>
+    <string name="transfers_sending">Sending</string>
+    <string name="transfers_receiving">Receiving</string>
+    <string name="transfers_cancel">Cancel</string>
+    <string name="transfers_to">To %s</string>
+    <string name="transfers_from">From %s</string>
+    <string name="transfers_unknown_device">an unknown device</string>
+    <string name="outcome_delivered">Delivered</string>
+    <string name="outcome_saved">Saved to Downloads</string>
+    <string name="outcome_declined">Declined</string>
+    <string name="outcome_you_declined">You declined</string>
+    <string name="outcome_failed">Didn\'t finish</string>
+    <string name="outcome_cancelled">Cancelled</string>
+    <string name="outcome_interrupted">Interrupted</string>
+    <string name="outcome_interrupted_send">Interrupted · continues when the device is nearby</string>
+    <string name="outcome_not_delivered">Not delivered</string>
 </resources>
