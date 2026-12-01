@@ -4,13 +4,17 @@ import app.beam.core.BeamException
 import app.beam.core.ClipBody
 import app.beam.core.ClipKind
 import app.beam.core.ClipLinkInterface
+import app.beam.core.IncomingOffer
 import app.beam.core.NetworkFailure
+import app.beam.core.OutgoingTransfer
+import app.beam.core.ProgressListener
 import app.beam.core.ReceivedClip
 import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -41,6 +45,14 @@ class ClipLinksTest {
         override suspend fun nextClip(): ReceivedClip? = arrive.receiveCatching().getOrNull()
 
         override fun peerKey(): ByteArray = ByteArray(32) { 7 }
+
+        override suspend fun nextOffer(): IncomingOffer = awaitCancellation()
+
+        override suspend fun sendFiles(
+            transfer: OutgoingTransfer,
+            progress: ProgressListener
+        ): app.beam.core.SendResult =
+            throw BeamException.Protocol("this fake link carries no files")
 
         override suspend fun sendText(text: String, sensitive: Boolean): Boolean {
             if (failSending) throw BeamException.Network("gone", NetworkFailure.OTHER)

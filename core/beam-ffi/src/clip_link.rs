@@ -8,9 +8,13 @@ use tokio::runtime::Handle;
 use tokio::sync::mpsc;
 use tokio::task::AbortHandle;
 
-use crate::BeamError;
+use crate::browser_files::BrowserFiles;
 use crate::clip::ReceivedClip;
+use crate::incoming::IncomingOffer;
+use crate::outgoing::OutgoingTransfer;
+use crate::progress::ProgressListener;
 use crate::runtime::run;
+use crate::{BeamError, SendResult};
 
 /// Items waiting to be sent or handed over, per direction.
 const QUEUED_ITEMS: usize = 8;
@@ -22,7 +26,8 @@ pub(crate) type KeepAlive = Arc<dyn std::any::Any + Send + Sync>;
 
 /// Clipboard items to and from one paired device, while both stay connected. Send what the
 /// person copies; [`Self::next_clip`] gives what the other device copied. Ends when either
-/// side stops, the connection drops, or the other device goes silent for 45 s.
+/// side stops, the connection drops, or the other device goes silent for 45 s. With a browser,
+/// files go both ways next to it ([`Self::next_offer`], [`Self::send_files`]).
 #[derive(uniffi::Object)]
 pub struct ClipLink {
     handle: Handle,
@@ -32,6 +37,7 @@ pub struct ClipLink {
     ended: Ended,
     echo: Mutex<EchoGuard>,
     task: AbortHandle,
+    files: Option<Arc<BrowserFiles>>,
     _keep_alive: Option<KeepAlive>,
 }
 
@@ -43,11 +49,12 @@ impl std::fmt::Debug for ClipLink {
 
 impl ClipLink {
     /// Starts the link over `conn` on `handle`, holding on to `keep_alive` until it is
-    /// released.
+    /// released. `files` lets files travel next to it.
     pub(crate) fn start<S>(
         handle: Handle,
         mut conn: Connection<S>,
         keep_alive: Option<KeepAlive>,
+        files: Option<BrowserFiles>,
     ) -> Arc<Self>
     where
         S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -74,6 +81,7 @@ impl ClipLink {
             ended,
             echo: Mutex::default(),
             task,
+            files: files.map(Arc::new),
             _keep_alive: keep_alive,
         })
     }
@@ -157,9 +165,47 @@ impl ClipLink {
         }))
     }
 
+    /// Waits for the browser to offer files; answer each offer as one from any device.
+    /// Cancelling the call only stops waiting.
+    ///
+    /// # Errors
+    ///
+    /// [`BeamError::Network`] once the browser's session closed, [`BeamError::Protocol`] if
+    /// this link can't carry files.
+    pub async fn next_offer(&self) -> Result<Arc<IncomingOffer>, BeamError> {
+        let files = self.files()?;
+        let handle = self.handle.clone();
+        run(&self.handle, async move { files.next_offer(handle).await }).await
+    }
+
+    /// Sends `transfer` to the browser on a stream of its own, reporting to `progress`.
+    /// Cancelling the call drops that stream; calling again resumes.
+    ///
+    /// # Errors
+    ///
+    /// As [`OutgoingTransfer::send_to`]; [`BeamError::Protocol`] if this link can't carry
+    /// files.
+    pub async fn send_files(
+        &self,
+        transfer: Arc<OutgoingTransfer>,
+        progress: Arc<dyn ProgressListener>,
+    ) -> Result<SendResult, BeamError> {
+        let files = self.files()?;
+        let connect = async move { files.open().await };
+        run(&self.handle, transfer.sending(connect, progress)).await
+    }
+
     /// Ends the link cleanly: the other device sees it close. Items already queued go first.
     pub fn stop(&self) {
         lock(&self.outgoing).take();
+    }
+}
+
+impl ClipLink {
+    fn files(&self) -> Result<Arc<BrowserFiles>, BeamError> {
+        self.files.clone().ok_or_else(|| BeamError::Protocol {
+            detail: "this link carries no files".into(),
+        })
     }
 }
 

@@ -3,10 +3,11 @@
 //! offer posted in the code's signaling room. The browser then connects and both pair.
 
 use std::fmt::Write as _;
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use beam_core::webtransport::{BrowserStream, WebTransportServer};
+use beam_core::webtransport::{BrowserSession, BrowserStream, WebTransportServer};
 use beam_core::{
     Connection, DiscoveryKey, Handshake, Hello, PairingInvite, Role, SignalFrom, SignalMessage,
     SignalRoom, SignalSeal,
@@ -15,7 +16,9 @@ use tokio::runtime::Handle;
 use tokio::sync::Mutex;
 use tokio::time::timeout;
 
+use crate::browser_files::BrowserFiles;
 use crate::clip_link::{ClipLink, KeepAlive};
+use crate::finished::Finished;
 use crate::pairing::{PairedDevice, hints, introduce};
 use crate::runtime::run;
 use crate::{BeamError, DeviceIdentity, NetworkFailure};
@@ -36,9 +39,13 @@ pub struct BrowserPairing {
     identity: Arc<DeviceIdentity>,
     discovery_key: DiscoveryKey,
     invite: PairingInvite,
-    paired: Arc<Mutex<Option<Connection<BrowserStream>>>>,
+    finished: Arc<Finished>,
+    paired: Arc<Mutex<Option<Paired>>>,
     spent: Arc<Mutex<bool>>,
 }
+
+/// The paired browser's connection, its session and its address, until linked.
+type Paired = (Connection<BrowserStream>, BrowserSession, IpAddr);
 
 impl std::fmt::Debug for BrowserPairing {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -53,6 +60,7 @@ impl BrowserPairing {
         identity: Arc<DeviceIdentity>,
         discovery_key: DiscoveryKey,
         invite: PairingInvite,
+        finished: Arc<Finished>,
     ) -> Arc<Self> {
         Arc::new(Self {
             handle,
@@ -60,6 +68,7 @@ impl BrowserPairing {
             identity,
             discovery_key,
             invite,
+            finished,
             paired: Arc::default(),
             spent: Arc::default(),
         })
@@ -156,7 +165,8 @@ impl BrowserPairing {
                 });
             }
             loop {
-                let (stream, _) = server.accept().await?;
+                let (stream, from) = server.accept().await?;
+                let session = stream.session();
                 let handshake = Handshake::pairing_scanner(
                     identity.keypair(),
                     invite.cipher,
@@ -171,7 +181,7 @@ impl BrowserPairing {
                 };
                 if let Ok(Ok((conn, device))) = timeout(PAIRING_STEP, attempt).await {
                     *spent = true;
-                    *paired.lock().await = Some(conn);
+                    *paired.lock().await = Some((conn, session, from.ip()));
                     return Ok(device);
                 }
             }
@@ -187,17 +197,30 @@ impl BrowserPairing {
     ///
     /// [`BeamError::Protocol`] if no browser paired yet or the connection was already taken.
     pub async fn link(&self) -> Result<Arc<ClipLink>, BeamError> {
-        let conn = self
-            .paired
-            .lock()
-            .await
-            .take()
-            .ok_or_else(|| BeamError::Protocol {
-                detail: "no paired browser connection to link".into(),
-            })?;
+        let (conn, session, from) =
+            self.paired
+                .lock()
+                .await
+                .take()
+                .ok_or_else(|| BeamError::Protocol {
+                    detail: "no paired browser connection to link".into(),
+                })?;
         self.server.stop_accepting();
         let server: KeepAlive = self.server.clone();
-        Ok(ClipLink::start(self.handle.clone(), conn, Some(server)))
+        let files = BrowserFiles {
+            session,
+            identity: self.identity.clone(),
+            cipher: self.invite.cipher,
+            browser: conn.peer(),
+            from,
+            finished: self.finished.clone(),
+        };
+        Ok(ClipLink::start(
+            self.handle.clone(),
+            conn,
+            Some(server),
+            Some(files),
+        ))
     }
 
     /// Stops serving and closes the paired connection, if any; a pending

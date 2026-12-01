@@ -8,7 +8,7 @@ use std::time::Instant;
 use beam_core::staging::continues;
 use beam_core::tcp::TcpAcceptor;
 use beam_core::{Connection, Manifest, Receiver, receive_transfer_noting, reject_offer};
-use tokio::net::TcpStream;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
 use tokio::task::AbortHandle;
@@ -22,7 +22,13 @@ use crate::{
     BeamError, DeclineReason, DeviceIdentity, SessionCipher, TransferSummary, TrustedKeys,
 };
 
-type Link = Connection<TcpStream>;
+/// A stream a transfer travels on: a TCP socket, or a stream of a browser's session.
+pub(crate) trait PeerIo: AsyncRead + AsyncWrite + Unpin + Send {}
+
+impl<T: AsyncRead + AsyncWrite + Unpin + Send> PeerIo for T {}
+
+/// The connection an offer arrived on, whatever carries it.
+pub(crate) type Link = Connection<Box<dyn PeerIo>>;
 
 /// Accepts connections from other devices in the background, many at once, and hands out
 /// their offers. Close it to stop listening; offers not yet handed out are dropped.

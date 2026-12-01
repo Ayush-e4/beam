@@ -123,6 +123,29 @@ const ops = {
       transport.close();
     }
   },
+
+  // Links the clipboard, then over further streams: sends `first` (the phone accepts), sends
+  // `second` (it declines) and receives what the phone sends. Sends a clipboard item last, to
+  // show the link kept working, and stops it. The session stays open for the phone to see
+  // the link end.
+  async linkedFiles({ sealed, first, second }) {
+    const { transport, connection } = await connect(sealed);
+    const phoneKey = connection.peerKey;
+    const link = connection.link();
+    const send = async (files) => {
+      const stream = await known(await transport.createBidirectionalStream(), phoneKey);
+      return stream.sendFiles(files);
+    };
+    const accepted = await send(first);
+    const declined = await send(second);
+    const receiving = await known(await streamFromPhone(transport), phoneKey);
+    const offer = await receiving.readOffer();
+    const root = await navigator.storage.getDirectory();
+    const received = await listed(await receiving.receive(offer, root));
+    await link.sendText('still linked', false);
+    link.stop();
+    return { accepted, declined, received };
+  },
 };
 
 self.onmessage = async ({ data }) => {

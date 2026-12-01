@@ -4,7 +4,8 @@
 # (receive.e2e.mjs) and receives files picked in the page (send.e2e.mjs), both on further
 # streams of one session while the first stays open (streams.e2e.mjs), and the phone app's
 # engine pairs with the browser (phone-pairing.e2e.mjs), keeps a clipboard link with it
-# (clipboard.e2e.mjs) and meets it again in their room on the signaling service, run here under
+# (clipboard.e2e.mjs), moves files both ways next to that link (phone-files.e2e.mjs) and
+# meets it again in their room on the signaling service, run here under
 # Wrangler (meeting.e2e.mjs). Then runs beam-web's browser-only Rust
 # tests (core/beam-web/tests, such as OPFS staging in a dedicated worker) in the same Chromium.
 #
@@ -31,6 +32,7 @@ fi
 cargo build --locked -p beam-core --example webtransport_peer
 cargo build --locked -p beam-ffi --example browser_pairing_peer
 cargo build --locked -p beam-ffi --example browser_link_peer
+cargo build --locked -p beam-ffi --example browser_files_peer
 cargo build --locked -p beam-ffi --example browser_meeting_peer
 cargo build --locked -p beam-web --target wasm32-unknown-unknown --release
 wasm-bindgen --target web --out-dir "$target/beam-web-pkg" \
@@ -48,6 +50,8 @@ node "$root/core/beam-web/e2e/phone-pairing.e2e.mjs" \
   "$target/beam-web-pkg" "$target/debug/examples/browser_pairing_peer"
 node "$root/core/beam-web/e2e/clipboard.e2e.mjs" \
   "$target/beam-web-pkg" "$target/debug/examples/browser_link_peer"
+node "$root/core/beam-web/e2e/phone-files.e2e.mjs" \
+  "$target/beam-web-pkg" "$target/debug/examples/browser_files_peer"
 
 . "$root/tools/lib/signal-dev.sh"
 trap stop_signal_dev EXIT

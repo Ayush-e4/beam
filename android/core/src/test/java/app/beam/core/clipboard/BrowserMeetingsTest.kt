@@ -2,8 +2,12 @@ package app.beam.core.clipboard
 
 import app.beam.core.BeamException
 import app.beam.core.ClipLinkInterface
+import app.beam.core.IncomingOffer
 import app.beam.core.NetworkFailure
+import app.beam.core.OutgoingTransfer
+import app.beam.core.ProgressListener
 import app.beam.core.ReceivedClip
+import app.beam.core.SendResult
 import app.beam.core.SessionCipher
 import app.beam.core.trust.DeviceKind
 import app.beam.core.trust.TrustedDevice
@@ -13,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -37,6 +42,13 @@ class BrowserMeetingsTest {
         override suspend fun nextClip(): ReceivedClip? = arrive.receiveCatching().getOrNull()
 
         override fun peerKey(): ByteArray = key
+
+        override suspend fun nextOffer(): IncomingOffer = awaitCancellation()
+
+        override suspend fun sendFiles(
+            transfer: OutgoingTransfer,
+            progress: ProgressListener
+        ): SendResult = throw BeamException.Protocol("this fake link carries no files")
 
         override suspend fun sendText(text: String, sensitive: Boolean) = true
 

@@ -5,6 +5,7 @@
 //! returns a typed [`BeamError`], which Kotlin sees as `BeamException` with one subclass per
 //! category.
 
+mod browser_files;
 mod browser_meeting;
 mod browser_pairing;
 mod clip;

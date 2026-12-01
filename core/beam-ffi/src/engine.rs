@@ -200,6 +200,7 @@ impl Engine {
         let handle = self.handle()?;
         let identity = self.identity.clone();
         let discovery_key = self.discovery_key();
+        let finished = self.finished.clone();
         let task = handle.clone();
         run(&handle, async move {
             let server = WebTransportServer::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)))?;
@@ -209,6 +210,7 @@ impl Engine {
                 identity,
                 discovery_key,
                 invite,
+                finished,
             ))
         })
         .await
@@ -236,6 +238,7 @@ impl Engine {
         let browser = peer_key(&browser)?;
         let handle = self.handle()?;
         let identity = self.identity.clone();
+        let finished = self.finished.clone();
         let task = handle.clone();
         run(&handle, async move {
             let server = WebTransportServer::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)))?;
@@ -247,6 +250,7 @@ impl Engine {
                 cipher: cipher.into(),
                 service,
                 addresses,
+                finished,
             })
         })
         .await
