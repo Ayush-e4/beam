@@ -102,7 +102,7 @@ private fun DeviceLine(row: DeviceRow, onSend: (String) -> Unit) {
     }
 }
 
-private fun statusOf(row: DeviceRow): Int = when (row.reach) {
+internal fun statusOf(row: DeviceRow): Int = when (row.reach) {
     DeviceReach.NEARBY -> R.string.devices_phone_nearby
     DeviceReach.LINKED -> R.string.devices_browser_linked
     DeviceReach.OUTDATED -> R.string.devices_phone_outdated
