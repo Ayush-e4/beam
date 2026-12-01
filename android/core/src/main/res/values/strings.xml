@@ -59,4 +59,16 @@
     <string name="beam_clip_too_large">Too big for the clipboard. Send it as a file.</string>
     <string name="beam_clip_unsupported">Beam can\'t send this as a clip</string>
     <string name="beam_clip_failed">The link was lost. Connect again.</string>
+
+    <plurals name="beam_files_sending">
+        <item quantity="one">Sending %1$d file to %2$s</item>
+        <item quantity="other">Sending %1$d files to %2$s</item>
+    </plurals>
+    <plurals name="beam_devices">
+        <item quantity="one">%d device</item>
+        <item quantity="other">%d devices</item>
+    </plurals>
+    <string name="beam_files_nothing">Nothing Beam can send</string>
+    <string name="beam_files_nobody">Link a computer in Beam to send files to it</string>
+    <string name="beam_files_failed">Beam couldn\'t send these files</string>
 </resources>
