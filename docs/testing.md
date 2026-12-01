@@ -120,6 +120,13 @@ for it, as the web app will. Both must show the same verification code, and the 
 browser only once it is checked. The browser then sends text and a 300 KiB image, and gets back what the phone's focus window sends, including
 a message with a one-time code. The phone's screen must be on and unlocked.
 
+`tools/phone-files-test.sh` is the real files test between the phone on USB and the web app
+itself in headless Chromium, set up the same way. Through the app's screens it pairs with the
+phone (`BrowserFilesOnDeviceTest`, skipped in ordinary runs), sends an 8 MiB file the phone
+accepts and one it declines, then receives a 3 MiB file from the phone and saves it as a
+download. Hashes the phone logs (tag `BeamE2E`) prove each file arrived intact, and the script
+prints how long the 8 MiB took. The phone's screen must be on and unlocked.
+
 ### Android app
 
 - **Unit tests** for ViewModels, repositories and use cases.
