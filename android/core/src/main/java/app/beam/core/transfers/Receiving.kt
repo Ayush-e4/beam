@@ -71,8 +71,9 @@ class Receiving(
     val port: StateFlow<Int?> = listeningOn.asStateFlow()
 
     /**
-     * Listens on [port] (0 picks a free one) until cancelled. Run it while the app is open;
-     * offers still waiting when it stops are declined as busy, so their senders try later.
+     * Listens on [port] (0 picks a free one) until cancelled. Run it while the app is open.
+     * Offers still waiting when it stops keep waiting: each holds its own connection, and the
+     * person may still answer from its notification.
      *
      * @throws BeamException.Network if the port can't be opened.
      */
@@ -85,7 +86,6 @@ class Receiving(
                 while (true) handle(listener.nextOffer())
             } finally {
                 listeningOn.value = null
-                withContext(NonCancellable) { declineAll(DeclineReason.BUSY) }
             }
         }
     }
@@ -188,10 +188,6 @@ class Receiving(
     private fun take(id: Long): PendingOffer? {
         val before = waiting.getAndUpdate { all -> all.filterNot { it.id == id } }
         return before.firstOrNull { it.id == id }
-    }
-
-    private suspend fun declineAll(reason: DeclineReason) {
-        waiting.getAndUpdate { emptyList() }.forEach { answer(it.offer, reason) }
     }
 
     /** Declines [offer] and lets it go; a sender that already left needs no answer. */

@@ -46,7 +46,9 @@ class BeamParts internal constructor(
      * Waits for this phone's trusted browsers, while held: hold it while Beam is open. Null
      * in builds without a signaling service ([Signaling]).
      */
-    val meetings: BrowserMeetings?
+    val meetings: BrowserMeetings?,
+    /** This phone on the local network while Beam is on screen, and the phones it finds. */
+    val presence: LocalPresence
 ) {
     /**
      * Sends [sources] (paths or content URIs, by [kind]) to the linked browser [device] and
@@ -123,6 +125,9 @@ class BeamParts internal constructor(
             } else {
                 null
             }
+            val presence = LocalPresence(
+                NetworkPresence(context, engine, receiving, sending, trusted, scope)
+            )
             val parts = BeamParts(
                 identity,
                 engine,
@@ -132,8 +137,11 @@ class BeamParts internal constructor(
                 networks,
                 sending,
                 receiving,
-                meetings
+                meetings,
+                presence
             )
+            // Other phones reach this one only while Beam is on screen.
+            presence.followScreens(scope)
             // Offers ask in notifications while no Beam screen shows.
             scope.launch {
                 OfferPrompts(OfferNotifications(context)).run(
