@@ -11,6 +11,7 @@ import app.beam.core.clipboard.LinkedDevice
 import app.beam.core.identity.IdentityStore
 import app.beam.core.identity.StoredIdentity
 import app.beam.core.network.LocalNetworks
+import app.beam.core.pairing.PhonePairing
 import app.beam.core.transfers.OfferNotifications
 import app.beam.core.transfers.OfferPrompts
 import app.beam.core.transfers.PendingSends
@@ -62,6 +63,9 @@ class BeamParts internal constructor(
         val browser = trusted.find(device.publicKey) ?: return null
         return sending.sendToLinked(browser, link, kind, sources)
     }
+
+    /** Pairing with another phone: show a code, or scan one. */
+    fun phonePairing(): PhonePairing = PhonePairing(engine, trusted, CIPHER)
 
     internal companion object {
         private const val TAG = "BeamParts"
