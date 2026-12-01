@@ -18,7 +18,19 @@
 //! …
 //! OFFERED files=3 bytes=25165824
 //! RECEIVED files=3 ms=640
+//!
+//! cargo run -p beam-core --example webtransport_peer -- 'BEAM1:…' streams inbox/ trip/
+//! …
+//! STREAM opened_by=browser
+//! OFFERED files=1 bytes=1048576
+//! RECEIVED files=1 ms=40
+//! STREAM opened_by=phone
+//! SENT outcome=Delivered ms=35
 //! ```
+//!
+//! In `streams` mode the first stream stays open, as the clipboard link does, while the
+//! browser sends on a stream it opens and then receives on one this peer opens; afterwards
+//! the first stream echoes, to show it kept working.
 
 use std::fmt::Write as _;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -27,11 +39,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use beam_core::messages::Reason;
-use beam_core::webtransport::WebTransportServer;
+use beam_core::webtransport::{BrowserSession, BrowserStream, WebTransportServer};
 use beam_core::{
-    BeamError, Connection, DiscoveryKey, Handshake, Hello, PairingInvite, Receiver, Result, Role,
-    Sender, SignalFrom, SignalMessage, SignalSeal, StaticKeypair, exchange_hello, prepare_transfer,
-    read_offer, receive_transfer, reject_offer, send_transfer,
+    BeamError, Cipher, Connection, DiscoveryKey, Handshake, Hello, PairingInvite, PublicKey,
+    Receiver, Result, Role, Sender, SignalFrom, SignalMessage, SignalSeal, StaticKeypair,
+    exchange_hello, prepare_transfer, read_offer, receive_transfer, reject_offer, send_transfer,
 };
 
 /// The name this peer gives when pairing.
@@ -43,7 +55,8 @@ const LINGER: Duration = Duration::from_secs(1);
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let usage = "usage: webtransport_peer <invite> [send <path>... | receive <dir> [--decline]]";
+    let usage = "usage: webtransport_peer <invite> \
+        [send <path>... | receive <dir> [--decline] | streams <dir> <path>...]";
     let text = args
         .next()
         .ok_or_else(|| BeamError::Malformed(usage.into()))?;
@@ -56,6 +69,12 @@ async fn main() -> Result<()> {
                 .ok_or_else(|| BeamError::Malformed(usage.into()))?;
             let decline = args.next().as_deref() == Some("--decline");
             Mode::Receive(PathBuf::from(dir), decline)
+        }
+        Some("streams") => {
+            let dir = args
+                .next()
+                .ok_or_else(|| BeamError::Malformed(usage.into()))?;
+            Mode::Streams(PathBuf::from(dir), args.map(PathBuf::from).collect())
         }
         Some(_) => return Err(BeamError::Malformed(usage.into())),
     };
@@ -70,6 +89,7 @@ async fn main() -> Result<()> {
     let sealed = SignalSeal::for_invite(&invite)?.seal(SignalFrom::Scanner, &offer)?;
     println!("OFFER sealed={}", hex(&sealed));
     let (stream, _) = server.accept().await?;
+    let session = stream.session();
     let handshake = Handshake::pairing_scanner(
         &local,
         invite.cipher,
@@ -87,6 +107,16 @@ async fn main() -> Result<()> {
         Mode::Echo => echo(&mut connection).await?,
         Mode::Send(paths) => send(&mut connection, &paths).await?,
         Mode::Receive(dir, decline) => receive(&mut connection, &dir, decline).await?,
+        Mode::Streams(dir, paths) => {
+            let browser = connection.peer();
+            let known = Known {
+                local: &local,
+                cipher: invite.cipher,
+                browser,
+            };
+            streams(&known, &session, &dir, &paths).await?;
+            echo(&mut connection).await?;
+        }
     }
     // Linger so the browser's close is acknowledged. Not until idle: Chrome keeps the QUIC
     // connection open after its session ends, which would take the full idle timeout.
@@ -100,6 +130,46 @@ enum Mode {
     Send(Vec<PathBuf>),
     /// Into the folder; or decline the offer.
     Receive(PathBuf, bool),
+    /// Receive into the folder on a stream the browser opens, then send the paths on one
+    /// this peer opens, keeping the first stream open.
+    Streams(PathBuf, Vec<PathBuf>),
+}
+
+/// What a further stream's handshake needs: this peer's keys, the pairing's cipher and the
+/// browser it paired with.
+struct Known<'a> {
+    local: &'a StaticKeypair,
+    cipher: Cipher,
+    browser: PublicKey,
+}
+
+/// Receives on a stream the browser opens, then sends on one this peer opens.
+async fn streams(
+    known: &Known<'_>,
+    session: &BrowserSession,
+    dir: &Path,
+    paths: &[PathBuf],
+) -> Result<()> {
+    let mut incoming = known.establish(session.accept_stream().await?).await?;
+    println!("STREAM opened_by=browser");
+    receive(&mut incoming, dir, false).await?;
+    let mut outgoing = known.establish(session.open_stream().await?).await?;
+    println!("STREAM opened_by=phone");
+    send(&mut outgoing, paths).await
+}
+
+impl Known<'_> {
+    /// Runs Noise IK on `stream` as the responder and checks it is the paired browser.
+    async fn establish(&self, stream: BrowserStream) -> Result<Connection<BrowserStream>> {
+        let handshake = Handshake::known_responder(self.local, self.cipher)?;
+        let connection = Connection::establish(stream, handshake).await?;
+        if connection.peer() != self.browser {
+            return Err(BeamError::Handshake(
+                "another device on the browser's session".into(),
+            ));
+        }
+        Ok(connection)
+    }
 }
 
 /// Echoes every frame until the browser closes, then closes too.

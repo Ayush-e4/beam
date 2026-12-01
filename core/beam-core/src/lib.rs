@@ -69,6 +69,8 @@ pub mod webtransport;
 mod webtransport_cert;
 #[cfg(feature = "native")]
 mod webtransport_setup;
+#[cfg(feature = "native")]
+mod webtransport_stream;
 mod wire;
 
 pub use chunk_set::ChunkSet;

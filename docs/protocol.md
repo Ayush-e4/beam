@@ -129,6 +129,22 @@ after the Quick Settings tile is tapped. Whenever a browser is in the room it po
 offer (hints and WebTransport certificate hash). The browser connects and runs Noise IK for
 the phone's key; the phone accepts only that browser's key.
 
+### More streams in a browser's session
+
+A browser's WebTransport session carries any number of bidirectional streams. The first one
+the browser opens runs pairing or meeting and then the clipboard link, and stays open. Each
+file transfer runs on a stream of its own in the same session, so it needs no new address,
+certificate check or signaling:
+
+- **Browser → phone:** the browser opens a stream.
+- **Phone → browser:** the phone opens a stream; the browser finds it among the session's
+  incoming streams.
+
+Whichever side opened it, the browser starts Noise IK for the phone's key on the new stream
+and the phone checks that the key it hears is the browser of that session's link; anything
+else is dropped. Then the stream carries one transfer exactly as a TCP connection does
+(Transfer flow), and closes.
+
 ## Signaling rooms
 
 The signaling service (`signal/`) lets two devices that can't reach each other directly yet
