@@ -137,6 +137,24 @@ class LocalPresenceTest {
         job.cancel()
     }
 
+    @Test
+    fun tryingAgainRunsEveryPartAgain() = runTest(UnconfinedTestDispatcher()) {
+        val parts = Parts().apply {
+            discoverFails = DiscoveryException("not allowed", permissionDenied = true)
+        }
+        val presence = LocalPresence(parts) {}
+        val job = launch { presence.follow(MutableStateFlow(true)) }
+        assertEquals(setOf(PresenceProblem.LOCAL_NETWORK_DENIED), presence.problems.value)
+        parts.discoverFails = null // the person allowed it
+        parts.events.clear()
+        presence.retry()
+        assertEquals(emptySet<PresenceProblem>(), presence.problems.value)
+        assertEquals(true, "listen" in parts.events)
+        parts.nearby.value = listOf(phone)
+        assertEquals(listOf(phone), presence.nearby.value)
+        job.cancel()
+    }
+
     private companion object {
         const val PORT = 4242
     }

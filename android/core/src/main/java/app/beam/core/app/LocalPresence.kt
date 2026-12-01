@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -58,6 +59,7 @@ class LocalPresence(
 ) {
     private val found = MutableStateFlow<List<NearbyDevice>>(emptyList())
     private val failing = MutableStateFlow<Set<PresenceProblem>>(emptySet())
+    private val attempts = MutableStateFlow(0)
 
     /** Trusted phones nearby, while on the network; empty otherwise. */
     val nearby: StateFlow<List<NearbyDevice>> = found.asStateFlow()
@@ -67,12 +69,18 @@ class LocalPresence(
 
     /** Goes on the network whenever [onScreen] says a screen shows, until cancelled. */
     suspend fun follow(onScreen: Flow<Boolean>) {
-        onScreen.collectLatest { showing ->
+        combine(onScreen, attempts) { showing, _ -> showing }.collectLatest { showing ->
             found.value = emptyList()
             failing.value = emptySet()
             if (showing) present()
         }
     }
+
+    /**
+     * Starts over while on the network, such as once the person has allowed the local
+     * network: every part runs again and [problems] clear.
+     */
+    fun retry() = attempts.update { it + 1 }
 
     private suspend fun present() = supervisorScope {
         launch { part(PresenceProblem.CANT_LISTEN) { parts.listen() } }
