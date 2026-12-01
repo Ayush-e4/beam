@@ -9,6 +9,7 @@ import type {
 } from '../beam/model';
 
 import type { EngineEvent, LinkUpdate, PairingUpdate, TrustedPhone } from './protocol';
+import { applyTransfer } from './transfers';
 
 export interface AppSnapshot {
   /** The engine has loaded and read what this browser stored. */
@@ -47,8 +48,11 @@ function pairingState(update: Exclude<PairingUpdate, { kind: 'paired' }>): Pairi
   return { kind: 'waiting', qr, invite, room, issuedAt, expiresAt };
 }
 
-/** Applies one event from the worker. Clips and sends are side effects the client handles. */
-export function applyEvent(state: AppSnapshot, event: EngineEvent): AppSnapshot {
+/**
+ * Applies one event from the worker, at `now`. Clips, sends and received files are side
+ * effects the client handles.
+ */
+export function applyEvent(state: AppSnapshot, event: EngineEvent, now = Date.now()): AppSnapshot {
   switch (event.type) {
     case 'started': {
       const [latest] = event.phones;
@@ -79,9 +83,19 @@ export function applyEvent(state: AppSnapshot, event: EngineEvent): AppSnapshot 
       return { ...state, pairing: pairingState(update) };
     }
     case 'link':
-      return { ...state, link: linkState(event.update) };
+      return {
+        ...state,
+        link: linkState(event.update),
+        // An offer only waits while the link it came on lasts.
+        offer: event.update.kind === 'linked' ? state.offer : null,
+      };
+    case 'transfer':
+      return { ...state, transfers: applyTransfer(state.transfers, event.transfer, now) };
+    case 'offer':
+      return { ...state, offer: event.offer };
     case 'clip':
     case 'sent':
+    case 'received':
       return state;
   }
 }

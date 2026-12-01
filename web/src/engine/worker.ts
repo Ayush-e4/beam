@@ -4,6 +4,8 @@
  * block the screen. The page talks to it with `Command`s and hears `EngineEvent`s.
  */
 import type { Session } from './connect';
+import { forgetReceived, LinkFiles, receivedFiles } from './files';
+import { fromHex } from './hex';
 import { ClipLink } from './link';
 import { meetPhone } from './meeting';
 import { Pairing } from './pairing';
@@ -29,6 +31,7 @@ interface Running {
 
 let running: Running | null = null;
 let link: ClipLink | null = null;
+let files: LinkFiles | null = null;
 let following: AbortController | null = null;
 
 /** Keeps the link with `phone`: uses `first` if given, then meets the phone again whenever it drops. */
@@ -56,13 +59,18 @@ async function follow(
       }
     }
     link = new ClipLink(met.connection.link(), post);
+    const transport = met.session.transport;
+    files = new LinkFiles(transport, engine.identity, fromHex(phone.key), phone.name, post);
+    void files.listen();
     post({ type: 'link', update: { kind: 'linked', phone } });
     try {
       await link.run();
     } catch (error) {
       console.warn('The link with the phone ended', error);
     }
-    met.session.transport.close();
+    files.stop();
+    files = null;
+    transport.close();
     link = null;
     met = null;
     if (!stopped()) {
@@ -140,7 +148,54 @@ function handle(command: Command): void {
         post({ type: 'sent', id: command.id, delivered: false });
       }
       return;
+    case 'sendFiles':
+      sendFiles(command.id, command.files);
+      return;
+    case 'cancelTransfer':
+      files?.cancel(command.id);
+      return;
+    case 'answerOffer':
+      files?.answer(command.id, command.accept);
+      return;
+    case 'readTransfer':
+      void receivedFiles(command.id).then(
+        (found) => {
+          post({ type: 'received', id: command.id, files: found });
+        },
+        (error: unknown) => {
+          console.warn('The received files could not be read', error);
+          post({ type: 'received', id: command.id, files: null });
+        },
+      );
+      return;
+    case 'forgetTransfer':
+      forgetReceived(command.id).catch((error: unknown) => {
+        console.warn('Saved files stay in this browser’s storage', error);
+      });
+      return;
   }
+}
+
+/** Sends `picked` as transfer `id`, or reports at once that the phone isn't linked. */
+function sendFiles(id: string, picked: File[]): void {
+  if (files) {
+    void files.send(id, picked);
+    return;
+  }
+  const listedFiles = picked.map((file) => ({ path: file.name, size: file.size }));
+  const totalBytes = picked.reduce((sum, file) => sum + file.size, 0);
+  post({
+    type: 'transfer',
+    transfer: {
+      id,
+      direction: 'out',
+      files: listedFiles,
+      totalBytes,
+      doneBytes: 0,
+      status: 'failed',
+      problem: 'The phone isn’t linked. Send again once it is.',
+    },
+  });
 }
 
 scope.onmessage = ({ data }) => {
