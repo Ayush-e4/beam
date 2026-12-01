@@ -40,7 +40,8 @@ import app.beam.ui.theme.BeamTheme
 /**
  * Home: the beam between this phone and the computer it is linked with, and the way to pair
  * one. [linked] names the computers linked right now; [searchingFor], a trusted computer the
- * phone is looking for while none is linked.
+ * phone is looking for while none is linked. [devices] lists every trusted device; [onSend]
+ * picks files for one that is reachable.
  */
 @Composable
 fun HomeScreen(
@@ -51,6 +52,8 @@ fun HomeScreen(
     onPair: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    devices: List<DeviceRow> = emptyList(),
+    onSend: (String) -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
 ) {
     val copy = homeCopy(linked.firstOrNull(), searchingFor)
@@ -95,6 +98,7 @@ fun HomeScreen(
             arrow = off,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
         )
+        DevicesSection(devices, onSend, Modifier.padding(top = 32.dp))
         if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))
     }

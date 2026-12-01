@@ -70,5 +70,6 @@
     </plurals>
     <string name="beam_files_nothing">Nothing Beam can send</string>
     <string name="beam_files_nobody">Link a computer in Beam to send files to it</string>
+    <string name="beam_files_away">%s isn\'t reachable right now</string>
     <string name="beam_files_failed">Beam couldn\'t send these files</string>
 </resources>

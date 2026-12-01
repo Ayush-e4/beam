@@ -136,4 +136,14 @@
     </plurals>
     <string name="offer_decline">Decline</string>
     <string name="offer_accept">Accept</string>
+
+    <!-- Home: the trusted devices, and sending files to one. -->
+    <string name="devices_title">Your devices</string>
+    <string name="devices_send">Send files</string>
+    <string name="devices_send_to">Send files to %s</string>
+    <string name="devices_phone_nearby">Phone · nearby</string>
+    <string name="devices_phone_away">Phone · open Beam on it, on this Wi-Fi</string>
+    <string name="devices_phone_outdated">Phone · nearby, needs a Beam update</string>
+    <string name="devices_browser_linked">Browser · linked</string>
+    <string name="devices_browser_away">Browser · open Beam in it</string>
 </resources>
