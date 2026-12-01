@@ -16,12 +16,10 @@ import {
   type ReceivedTransfer,
 } from './pkg/beam_web.js';
 import { CIPHER } from './pairing';
-import type { EngineEvent, ReceivedFile, TransferUpdate } from './protocol';
+import type { EngineEvent, TransferUpdate } from './protocol';
+import type { Landed, ReceivedShelf } from './receivedShelf';
 
 type Post = (event: EngineEvent) => void;
-
-/** Received files wait in this browser's storage until saved, even after the link ends. */
-const landed = new Map<string, ReceivedTransfer>();
 
 /** What went wrong with a transfer, in one sentence the files screen shows. */
 export function transferProblem(error: unknown, phoneName: string): string {
@@ -71,6 +69,8 @@ export class LinkFiles {
     private readonly phoneKey: Uint8Array,
     private readonly phoneName: string,
     private readonly post: Post,
+    /** Where received files wait until saved, even after the link ends. */
+    private readonly shelf: ReceivedShelf,
   ) {}
 
   /** Sends `files` to the phone as transfer `id`, reporting as it goes. */
@@ -251,7 +251,7 @@ export class LinkFiles {
         },
         signal,
       );
-      landed.set(update.id, received);
+      this.shelf.add(update.id, landedFiles(received));
       const done = { ...update, doneBytes: update.totalBytes, status: 'landed' } as const;
       this.post({ type: 'transfer', transfer: done });
     } catch (error) {
@@ -260,18 +260,10 @@ export class LinkFiles {
   }
 }
 
-/** The received files of transfer `id`, or null if they are no longer here. */
-export async function receivedFiles(id: string): Promise<ReceivedFile[] | null> {
-  const received = landed.get(id);
-  if (!received) {
-    return null;
-  }
-  return (await received.files()).map(({ path, file }) => ({ path, file }));
-}
-
-/** Removes transfer `id`'s received files from this browser's storage. */
-export async function forgetReceived(id: string): Promise<void> {
-  const received = landed.get(id);
-  landed.delete(id);
-  await received?.remove();
+/** A received transfer's files, read from and removed from where they landed in OPFS. */
+function landedFiles(received: ReceivedTransfer): Landed {
+  return {
+    files: async () => (await received.files()).map(({ path, file }) => ({ path, file })),
+    remove: () => received.remove(),
+  };
 }

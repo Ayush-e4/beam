@@ -5,7 +5,8 @@ import type { TransferUpdate } from './protocol';
 
 /**
  * Applies `update` to `transfers` (newest first). A moving transfer's `at` is when it started
- * and its speed the average since then; once it ends, `at` is when it ended.
+ * and its speed the average since then; once it ends, `at` is when it ended (the update's own
+ * `at` for one brought back after a reload, otherwise `now`).
  */
 export function applyTransfer(
   transfers: readonly Transfer[],
@@ -19,7 +20,7 @@ export function applyTransfer(
   const transfer: Transfer = {
     ...update,
     bytesPerSecond: moving && seconds > 0 ? update.doneBytes / seconds : 0,
-    at: moving ? started : now,
+    at: moving ? started : (update.at ?? now),
   };
   if (!before) {
     return [transfer, ...transfers];

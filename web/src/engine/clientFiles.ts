@@ -74,6 +74,8 @@ export class FileActions {
       this.deps.worker.send({ type: 'forgetTransfer', id });
     };
     if (saved === 'downloading') {
+      // Saved, so it shouldn't come back after a reload, but the downloads still read it.
+      this.deps.worker.send({ type: 'releaseTransfer', id });
       (this.deps.later ?? setTimeout)(forget, DOWNLOAD_GRACE_MS);
     } else {
       forget();

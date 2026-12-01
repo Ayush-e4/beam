@@ -4,13 +4,15 @@
  * block the screen. The page talks to it with `Command`s and hears `EngineEvent`s.
  */
 import type { Session } from './connect';
-import { forgetReceived, LinkFiles, receivedFiles } from './files';
+import { LinkFiles } from './files';
 import { fromHex } from './hex';
+import { openKeptStore } from './keptStore';
 import { ClipLink } from './link';
 import { meetPhone } from './meeting';
 import { Pairing } from './pairing';
 import init, { Identity, type BeamConnection } from './pkg/beam_web.js';
 import type { Command, EngineEvent, TrustedPhone } from './protocol';
+import { ReceivedShelf } from './receivedShelf';
 import { Storage } from './storage';
 
 interface WorkerScope {
@@ -33,6 +35,8 @@ let running: Running | null = null;
 let link: ClipLink | null = null;
 let files: LinkFiles | null = null;
 let following: AbortController | null = null;
+/** Received files waiting to be saved, kept in IndexedDB so they come back after a reload. */
+const shelf = new ReceivedShelf(openKeptStore());
 
 /** Keeps the link with `phone`: uses `first` if given, then meets the phone again whenever it drops. */
 async function follow(
@@ -60,7 +64,7 @@ async function follow(
     }
     link = new ClipLink(met.connection.link(), post);
     const transport = met.session.transport;
-    files = new LinkFiles(transport, engine.identity, fromHex(phone.key), phone.name, post);
+    files = new LinkFiles(transport, engine.identity, fromHex(phone.key), phone.name, post, shelf);
     void files.listen();
     post({ type: 'link', update: { kind: 'linked', phone } });
     try {
@@ -105,6 +109,7 @@ async function start(browserName: string, signalUrl: string): Promise<void> {
     running = { pairing, identity, signalUrl };
     const phones = await storage.phones();
     post({ type: 'started', phones });
+    void shelf.restore(post);
     const [latest] = phones;
     if (latest) {
       void follow(latest, null);
@@ -158,7 +163,7 @@ function handle(command: Command): void {
       files?.answer(command.id, command.accept);
       return;
     case 'readTransfer':
-      void receivedFiles(command.id).then(
+      void shelf.files(command.id).then(
         (found) => {
           post({ type: 'received', id: command.id, files: found });
         },
@@ -168,8 +173,11 @@ function handle(command: Command): void {
         },
       );
       return;
+    case 'releaseTransfer':
+      shelf.release(command.id);
+      return;
     case 'forgetTransfer':
-      forgetReceived(command.id).catch((error: unknown) => {
+      shelf.forget(command.id).catch((error: unknown) => {
         console.warn('Saved files stay in this browser’s storage', error);
       });
       return;

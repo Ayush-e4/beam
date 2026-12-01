@@ -97,7 +97,9 @@ describe('EngineClient files', () => {
 
     expect(download).toHaveBeenCalledWith(photo, 'photo.jpg');
     expect(client.getSnapshot().transfers[0]?.status).toBe('done');
-    expect(sent.at(-1)).toEqual({ type: 'readTransfer', id: 'in-1' }); // still downloading
+    // Still downloading: kept for now, but no longer brought back after a reload.
+    expect(sent.at(-1)).toEqual({ type: 'releaseTransfer', id: 'in-1' });
+    expect(sent.some((command) => command.type === 'forgetTransfer')).toBe(false);
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0]?.ms).toBe(DOWNLOAD_GRACE_MS);
 
