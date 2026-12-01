@@ -26,11 +26,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** An offer waiting for the person to say yes or no. */
-class PendingOffer internal constructor(val id: Long, internal val offer: IncomingOffer) {
+/** An offer waiting for the person to say yes or no, from [sender] (null if unknown). */
+class PendingOffer internal constructor(
+    val id: Long,
+    internal val offer: IncomingOffer,
+    val sender: String?
+) {
     val summary: TransferSummary = offer.summary()
     val fromTrustedDevice: Boolean = offer.fromTrustedDevice()
     val peerPublicKey: ByteArray = offer.peerPublicKey()
+
+    /** What the offer is about, such as "photo.jpg", "Holiday" or "12 files". */
+    fun title(context: Context): String = summary.title(context)
 }
 
 /**
@@ -113,7 +120,8 @@ class Receiving(
     suspend fun decline(id: Long, reason: DeclineReason = DeclineReason.USER_DECLINED): Boolean {
         val pending = take(id) ?: return false
         val peer = peerOf(pending.offer)
-        answer(pending.offer, reason)
+        // Taken from the list, so it is answered even if the caller stops waiting.
+        withContext(NonCancellable) { answer(pending.offer, reason) }
         if (reason == DeclineReason.USER_DECLINED) {
             val summary = pending.summary
             val outcome = Outcome.DECLINED to reason.name
@@ -142,7 +150,7 @@ class Receiving(
             return null
         }
         val id = nextId.getAndIncrement()
-        waiting.update { it + PendingOffer(id, offer) }
+        waiting.update { it + PendingOffer(id, offer, deviceName(offer.peerPublicKey())) }
         return id
     }
 

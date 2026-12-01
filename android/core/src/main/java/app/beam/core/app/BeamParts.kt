@@ -11,11 +11,14 @@ import app.beam.core.clipboard.LinkedDevice
 import app.beam.core.identity.IdentityStore
 import app.beam.core.identity.StoredIdentity
 import app.beam.core.network.LocalNetworks
+import app.beam.core.transfers.OfferNotifications
+import app.beam.core.transfers.OfferPrompts
 import app.beam.core.transfers.PendingSends
 import app.beam.core.transfers.Receiving
 import app.beam.core.transfers.Sending
 import app.beam.core.transfers.SourceKind
 import app.beam.core.transfers.Transfers
+import app.beam.core.transfers.note
 import app.beam.core.trust.TrustedDevices
 import java.io.IOException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -24,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Everything Beam runs on, built once per process by [Beam]. */
@@ -130,6 +134,13 @@ class BeamParts internal constructor(
                 receiving,
                 meetings
             )
+            // Offers ask in notifications while no Beam screen shows.
+            scope.launch {
+                OfferPrompts(OfferNotifications(context)).run(
+                    receiving.offers.map { waiting -> waiting.map { it.note(context) } },
+                    OnScreen.app.showing
+                )
+            }
             if (meetings != null) {
                 // Waits offer the phone's addresses: when they change, offer the new ones.
                 scope.launch {

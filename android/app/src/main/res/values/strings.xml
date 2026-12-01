@@ -112,4 +112,17 @@
     <string name="problem_unexpected_label">Pairing</string>
     <string name="problem_unexpected_title">Something went wrong</string>
     <string name="problem_unexpected_body">Pairing stopped unexpectedly. Show a new code on your computer, then scan again.</string>
+
+    <!-- Asking about files another device offers. -->
+    <string name="offer_pane">Incoming files</string>
+    <string name="offer_eyebrow">Incoming</string>
+    <string name="offer_from">%1$s wants to send %2$s</string>
+    <string name="offer_from_unknown">A device wants to send %1$s</string>
+    <string name="offer_where">%1$s · saved to Download/Beam if you accept</string>
+    <plurals name="offer_more">
+        <item quantity="one">%d more waiting after this</item>
+        <item quantity="other">%d more waiting after this</item>
+    </plurals>
+    <string name="offer_decline">Decline</string>
+    <string name="offer_accept">Accept</string>
 </resources>

@@ -59,6 +59,11 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- Accept and Decline on an offer's notification. -->
+        <receiver
+            android:name=".transfers.OfferActionReceiver"
+            android:exported="false" />
+
         <!-- The "Send clipboard" Quick Settings tile. -->
         <service
             android:name=".clipboard.ClipTileService"
