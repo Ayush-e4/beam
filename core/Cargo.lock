@@ -209,6 +209,7 @@ name = "beam-ffi"
 version = "0.1.0"
 dependencies = [
  "beam-core",
+ "qrcode",
  "tempfile",
  "thiserror",
  "tokio",
