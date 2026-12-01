@@ -20,8 +20,8 @@ export default tseslint.config(
     },
   },
   {
-    // The end-to-end tests are plain Node scripts.
-    files: ['e2e/**/*.mjs'],
+    // The end-to-end tests and build scripts are plain Node scripts.
+    files: ['e2e/**/*.mjs', 'scripts/**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       ...tseslint.configs.disableTypeChecked.languageOptions,
