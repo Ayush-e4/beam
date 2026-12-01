@@ -158,4 +158,15 @@
     <string name="choose_open_beam">Open Beam</string>
     <string name="choose_opening">Opening the files…</string>
     <string name="choose_cancel">Cancel</string>
+
+    <!-- Home: what keeps this phone off the local network. -->
+    <string name="presence_denied_title">Beam can\'t use this Wi-Fi</string>
+    <string name="presence_denied_body">Allow Beam on your local network, so your phones nearby can find this one and send to it.</string>
+    <string name="presence_listen_title">Other phones can\'t send to this one</string>
+    <string name="presence_listen_body">Beam couldn\'t start receiving on this network. Try again, or reconnect to Wi-Fi.</string>
+    <string name="presence_discover_title">Beam can\'t look for your phones</string>
+    <string name="presence_discover_body">Finding your phones on this Wi-Fi stopped working. Try again, or reconnect to Wi-Fi.</string>
+    <string name="presence_allow">Allow</string>
+    <string name="presence_settings">Open settings</string>
+    <string name="presence_retry">Try again</string>
 </resources>

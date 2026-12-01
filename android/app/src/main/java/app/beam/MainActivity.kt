@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.beam.core.app.Beam
@@ -28,9 +30,11 @@ import app.beam.pair.phoneName
 import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
 import app.beam.ui.OfferPrompt
+import app.beam.ui.PresenceCard
 import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
+import app.beam.ui.rememberPresenceFix
 import app.beam.ui.rememberSendFiles
 import app.beam.ui.row
 import app.beam.ui.searchingFor
@@ -62,6 +66,9 @@ class MainActivity : ComponentActivity() {
             val destinations by remember(parts) { parts?.destinations() ?: flowOf(emptyList()) }
                 .collectAsStateWithLifecycle(emptyList())
             val sendFiles = rememberSendFiles(destinations)
+            val problems by remember(parts) { parts?.presence?.problems ?: flowOf(emptySet()) }
+                .collectAsStateWithLifecycle(emptySet())
+            val (fix, onFix) = rememberPresenceFix(problems) { parts?.presence?.retry() }
             val answering = rememberCoroutineScope()
             AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
@@ -90,7 +97,10 @@ class MainActivity : ComponentActivity() {
                             },
                             onRetry = beam::retry,
                             devices = destinations.map { it.row() },
-                            onSend = sendFiles
+                            onSend = sendFiles,
+                            presence = {
+                                PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
+                            }
                         )
                     }
                     offers.firstOrNull()?.let { offer ->
