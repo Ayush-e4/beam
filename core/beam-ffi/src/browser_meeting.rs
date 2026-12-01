@@ -4,10 +4,11 @@
 //! phone accepts only that browser's key.
 
 use std::convert::Infallible;
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use beam_core::webtransport::{BrowserStream, WebTransportServer};
+use beam_core::webtransport::{BrowserSession, BrowserStream, WebTransportServer};
 use beam_core::{
     Cipher, Connection, Handshake, Meeting, PublicKey, RoomEvent, SignalFrom, SignalMessage,
     SignalRoom,
@@ -16,7 +17,9 @@ use tokio::runtime::Handle;
 use tokio::sync::Mutex;
 use tokio::time::{sleep, timeout};
 
+use crate::browser_files::BrowserFiles;
 use crate::clip_link::{ClipLink, KeepAlive};
+use crate::finished::Finished;
 use crate::pairing::hints;
 use crate::runtime::run;
 use crate::{BeamError, DeviceIdentity};
@@ -40,6 +43,7 @@ pub struct BrowserMeeting {
     service: String,
     offer: Vec<u8>,
     room: [u8; 16],
+    finished: Arc<Finished>,
     spent: Arc<Mutex<bool>>,
 }
 
@@ -58,6 +62,7 @@ pub(crate) struct MeetingSetup {
     pub cipher: Cipher,
     pub service: String,
     pub addresses: Vec<String>,
+    pub finished: Arc<Finished>,
 }
 
 impl BrowserMeeting {
@@ -84,6 +89,7 @@ impl BrowserMeeting {
             service: setup.service,
             offer,
             room: meeting.room(),
+            finished: setup.finished,
             spent: Arc::default(),
         }))
     }
@@ -103,7 +109,7 @@ impl BrowserMeeting {
         let (server, identity) = (self.server.clone(), self.identity.clone());
         let (browser, cipher, spent) = (self.browser, self.cipher, self.spent.clone());
         let (service, room, offer) = (self.service.clone(), self.room, self.offer.clone());
-        let handle = self.handle.clone();
+        let (handle, finished) = (self.handle.clone(), self.finished.clone());
         run(&self.handle, async move {
             let mut spent = spent.lock().await;
             if *spent {
@@ -111,14 +117,22 @@ impl BrowserMeeting {
                     detail: "this meeting already linked".into(),
                 });
             }
-            let conn = tokio::select! {
-                conn = accept(&server, &identity, cipher, browser) => conn?,
+            let (conn, session, from) = tokio::select! {
+                met = accept(&server, &identity, cipher, browser) => met?,
                 never = wait_in_room(&service, room, &offer) => match never {},
             };
             *spent = true;
             server.stop_accepting();
             let keep: KeepAlive = server;
-            Ok(ClipLink::start(handle, conn, Some(keep)))
+            let files = BrowserFiles {
+                session,
+                identity,
+                cipher,
+                browser,
+                from,
+                finished,
+            };
+            Ok(ClipLink::start(handle, conn, Some(keep), Some(files)))
         })
         .await
     }
@@ -130,21 +144,25 @@ impl BrowserMeeting {
     }
 }
 
+/// A browser that met this device: its link's connection, its session and its address.
+type Met = (Connection<BrowserStream>, BrowserSession, IpAddr);
+
 /// The first connection that completes Noise IK as `browser`.
 async fn accept(
     server: &WebTransportServer,
     identity: &DeviceIdentity,
     cipher: Cipher,
     browser: PublicKey,
-) -> Result<Connection<BrowserStream>, BeamError> {
+) -> Result<Met, BeamError> {
     loop {
-        let (stream, _) = server.accept().await?;
+        let (stream, from) = server.accept().await?;
+        let session = stream.session();
         let handshake = Handshake::known_responder(identity.keypair(), cipher)?;
         if let Ok(Ok(conn)) =
             timeout(HANDSHAKE_TIME, Connection::establish(stream, handshake)).await
             && conn.peer() == browser
         {
-            return Ok(conn);
+            return Ok((conn, session, from.ip()));
         }
     }
 }

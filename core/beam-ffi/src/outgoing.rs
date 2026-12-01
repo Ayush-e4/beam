@@ -1,8 +1,10 @@
 //! Sending: one prepared transfer, sent (and resent after failures) to one device.
 
+use std::future::Future;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use beam_core::{Handshake, Sender, send_transfer, tcp};
+use beam_core::{Connection, Handshake, Sender, send_transfer, tcp};
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::lookup_host;
 use tokio::runtime::Handle;
 
@@ -76,28 +78,46 @@ impl OutgoingTransfer {
     ) -> Result<SendResult, BeamError> {
         let peer = peer_key(&peer_public_key)?;
         let identity = self.identity.clone();
-        let sender = self.sender.clone();
-        let attempt = self.attempt.clone();
-        run(&self.handle, async move {
-            let _one_at_a_time = attempt.lock().await;
+        let connect = async move {
             let addr = lookup_host((host.as_str(), port))
                 .await
                 .map_err(beam_core::BeamError::network)?
                 .next()
                 .ok_or_else(|| BeamError::network(format!("{host} has no address")))?;
             let handshake = Handshake::known_initiator(identity.keypair(), cipher.into(), peer)?;
+            Ok(tcp::connect_prepared(addr, handshake, over(network)).await?)
+        };
+        run(&self.handle, self.sending(connect, progress)).await
+    }
+}
+
+impl OutgoingTransfer {
+    /// One attempt: waits for any other attempt to end, connects with `connect` and sends,
+    /// reporting to `progress`.
+    pub(crate) fn sending<S, C>(
+        &self,
+        connect: C,
+        progress: Arc<dyn ProgressListener>,
+    ) -> impl Future<Output = Result<SendResult, BeamError>> + Send + 'static
+    where
+        S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+        C: Future<Output = Result<Connection<S>, BeamError>> + Send + 'static,
+    {
+        let sender = self.sender.clone();
+        let attempt = self.attempt.clone();
+        async move {
+            let _one_at_a_time = attempt.lock().await;
             let watched = sender
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .progress();
             // Boxed: the transfer's state is large, and callers hold this future.
             let outcome = Box::pin(reporting(watched, progress, async {
-                let mut conn = tcp::connect_prepared(addr, handshake, over(network)).await?;
-                send_transfer(&mut conn, &sender).await
+                let mut conn = connect.await?;
+                Ok::<_, BeamError>(send_transfer(&mut conn, &sender).await?)
             }))
             .await?;
             Ok(outcome.into())
-        })
-        .await
+        }
     }
 }

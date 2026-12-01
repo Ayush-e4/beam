@@ -8,8 +8,8 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use beam_core::tcp::{self, TcpAcceptor};
-use beam_core::{Cipher, Handshake, confirm_received, read_offer, reject_offer};
+use beam_core::tcp::{HANDSHAKE_TIMEOUT, TcpAcceptor};
+use beam_core::{Cipher, Connection, Handshake, confirm_received, read_offer, reject_offer};
 use tokio::net::TcpStream;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
@@ -18,7 +18,7 @@ use tokio::time::timeout;
 
 use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
-use crate::incoming::{IncomingOffer, Sender};
+use crate::incoming::{IncomingOffer, PeerIo, Sender};
 use crate::{BeamError, DeclineReason, DeviceIdentity, TrustedKeys};
 
 /// How long a connected device has to send its offer.
@@ -101,7 +101,10 @@ impl Inbox {
         handshake: Handshake,
     ) -> Option<Arc<IncomingOffer>> {
         // A failed handshake is not a Beam device, or one that doesn't know this device's key.
-        let mut conn = tcp::respond(stream, handshake).await.ok()?;
+        stream.set_nodelay(true).ok()?;
+        let stream: Box<dyn PeerIo> = Box::new(stream);
+        let establishing = Connection::establish(stream, handshake);
+        let mut conn = timeout(HANDSHAKE_TIMEOUT, establishing).await.ok()?.ok()?;
         let manifest = timeout(OFFER_TIMEOUT, read_offer(&mut conn))
             .await
             .ok()?
