@@ -2,16 +2,19 @@ package app.beam.core.app
 
 import android.content.Context
 import android.util.Log
+import app.beam.core.BeamException
 import app.beam.core.Engine
 import app.beam.core.SessionCipher
 import app.beam.core.clipboard.BrowserMeetings
 import app.beam.core.clipboard.ClipLinks
+import app.beam.core.clipboard.LinkedDevice
 import app.beam.core.identity.IdentityStore
 import app.beam.core.identity.StoredIdentity
 import app.beam.core.network.LocalNetworks
 import app.beam.core.transfers.PendingSends
 import app.beam.core.transfers.Receiving
 import app.beam.core.transfers.Sending
+import app.beam.core.transfers.SourceKind
 import app.beam.core.transfers.Transfers
 import app.beam.core.trust.TrustedDevices
 import java.io.IOException
@@ -41,6 +44,19 @@ class BeamParts internal constructor(
      */
     val meetings: BrowserMeetings?
 ) {
+    /**
+     * Sends [sources] (paths or content URIs, by [kind]) to the linked browser [device] and
+     * returns the transfer's ID, or null if it is no longer linked or no longer trusted.
+     *
+     * @throws IOException if the files or the trusted devices can't be read.
+     * @throws BeamException if the files can't be sent as they are.
+     */
+    suspend fun sendToLinked(device: LinkedDevice, kind: SourceKind, sources: List<String>): Long? {
+        val link = clipLinks.linkWith(device) ?: return null
+        val browser = trusted.find(device.publicKey) ?: return null
+        return sending.sendToLinked(browser, link, kind, sources)
+    }
+
     internal companion object {
         private const val TAG = "BeamParts"
 
@@ -91,6 +107,8 @@ class BeamParts internal constructor(
                 deviceName = { key -> nameOf(trusted, key) }
             )
             val links = ClipLinks.get(context)
+            // A linked browser offers files over its link; they wait like any other offer.
+            links.alongEachLink { _, link -> receiving.takeOffers(link) }
             // Meetings run as long as the app; a bug in one is logged rather than crashing Beam.
             val failed = CoroutineExceptionHandler { _, e ->
                 Log.e(TAG, "a background task of Beam failed", e)

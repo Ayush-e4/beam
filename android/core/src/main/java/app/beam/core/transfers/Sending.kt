@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.net.toUri
 import app.beam.core.BeamException
+import app.beam.core.ClipLinkInterface
 import app.beam.core.Engine
 import app.beam.core.NetworkFailure
 import app.beam.core.OutgoingTransfer
@@ -70,6 +71,43 @@ class Sending(
         )
         pending.add(send)
         return start(send, nearby, outgoing)
+    }
+
+    /**
+     * Sends [sources] (paths or content URIs, by [kind]) to [browser], a trusted browser linked
+     * over [link], and returns the transfer's ID in the registry. It goes on a stream of the
+     * link's own, so it lasts only as long as the link: it isn't remembered for resuming.
+     *
+     * @throws IOException if they can't be read.
+     * @throws BeamException if they can't be sent as they are.
+     */
+    suspend fun sendToLinked(
+        browser: TrustedDevice,
+        link: ClipLinkInterface,
+        kind: SourceKind,
+        sources: List<String>
+    ): Long {
+        val outgoing = prepare(kind, sources, resumeId = null)
+        val summary = outgoing.summary()
+        val title = summary.title(context)
+        val peer = Peer(browser.deviceId, browser.name)
+        val onEnded = { state: TransferState.Ended, cause: Throwable? ->
+            val outcome = historyOutcome(state, cause)
+            log.ended(Direction.SENDING, summary.transferId, peer, title, summary, outcome)
+        }
+        return runner.start(
+            Direction.SENDING,
+            title,
+            summary.totalBytes.toLong(),
+            onEnded
+        ) { progress ->
+            outgoing.use {
+                when (val result = link.sendFiles(it, progress)) {
+                    SendResult.Delivered -> TransferState.Done
+                    is SendResult.Declined -> TransferState.Declined(result.reason)
+                }
+            }
+        }
     }
 
     /**

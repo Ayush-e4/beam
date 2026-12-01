@@ -9,6 +9,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,10 @@ class ClipLinks internal constructor(
 ) {
     private class Entry(val device: LinkedDevice, val link: ClipLinkInterface)
 
+    /** Work that runs alongside each link while it lasts, such as taking its file offers. */
+    @Volatile
+    private var alongside: (suspend (LinkedDevice, ClipLinkInterface) -> Unit)? = null
+
     private val ids = AtomicLong()
     private val entries = MutableStateFlow<List<Entry>>(emptyList())
     private val devices = MutableStateFlow<List<LinkedDevice>>(emptyList())
@@ -58,10 +63,24 @@ class ClipLinks internal constructor(
     fun add(name: String, link: ClipLinkInterface): LinkedDevice {
         val device = LinkedDevice(ids.incrementAndGet(), name, link.peerKey())
         change { it + Entry(device, link) }
-        scope.launch { receive(device, link) }
+        val work = alongside
+        val along = work?.let { scope.launch { it(device, link) } }
+        scope.launch { receive(device, link, along) }
         onLinked()
         return device
     }
+
+    /**
+     * Runs [work] alongside every link added from now on, until that link ends. Set once, by
+     * whatever owns the work (Beam, for file offers).
+     */
+    fun alongEachLink(work: suspend (LinkedDevice, ClipLinkInterface) -> Unit) {
+        alongside = work
+    }
+
+    /** The link with [device], while it is linked. */
+    fun linkWith(device: LinkedDevice): ClipLinkInterface? =
+        entries.value.firstOrNull { it.device == device }?.link
 
     /** Sends [clip] to every linked device. */
     suspend fun send(clip: OutgoingClip): SendResult {
@@ -106,8 +125,11 @@ class ClipLinks internal constructor(
         is OutgoingClip.Image -> link.sendImage(clip.mime, clip.bytes, clip.sensitive)
     }
 
-    /** Puts each item [device] copies on the clipboard until the link ends. */
-    private suspend fun receive(device: LinkedDevice, link: ClipLinkInterface) {
+    /**
+     * Puts each item [device] copies on the clipboard until the link ends, then stops [along],
+     * the work that ran alongside it.
+     */
+    private suspend fun receive(device: LinkedDevice, link: ClipLinkInterface, along: Job?) {
         try {
             while (true) {
                 val clip = link.nextClip() ?: break
@@ -121,6 +143,7 @@ class ClipLinks internal constructor(
         } catch (e: BeamException) {
             warn("the clipboard link with ${device.name} ended", e)
         } finally {
+            along?.cancel()
             change { all -> all.filterNot { it.device == device } }
             (link as? AutoCloseable)?.close()
         }
