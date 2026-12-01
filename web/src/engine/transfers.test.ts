@@ -31,6 +31,11 @@ describe('applyTransfer', () => {
     const [ended] = applyTransfer(started, { ...update, status: 'done' }, 5000);
     expect(ended).toMatchObject({ at: 5000, status: 'done', bytesPerSecond: 0 });
   });
+
+  it('keeps when a transfer brought back after a reload landed', () => {
+    const [restored] = applyTransfer([], { ...update, status: 'landed', at: 700 }, 5000);
+    expect(restored).toMatchObject({ at: 700, status: 'landed' });
+  });
 });
 
 describe('shownLink', () => {

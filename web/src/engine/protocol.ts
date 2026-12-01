@@ -45,6 +45,8 @@ export type Command =
   | { type: 'answerOffer'; id: string; accept: boolean }
   /** Hands over transfer `id`'s received files, to save them. */
   | { type: 'readTransfer'; id: string }
+  /** Transfer `id` is saved: it no longer comes back after a reload. Its files stay for now. */
+  | { type: 'releaseTransfer'; id: string }
   /** Transfer `id` is saved: its files leave this browser's storage. */
   | { type: 'forgetTransfer'; id: string };
 
@@ -57,6 +59,8 @@ export interface TransferUpdate {
   doneBytes: number;
   status: TransferStatus;
   problem?: string;
+  /** When it ended, for one brought back after a reload; the page dates the others. */
+  at?: number;
 }
 
 /** A received file, ready to save. */
