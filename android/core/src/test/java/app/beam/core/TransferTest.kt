@@ -77,57 +77,60 @@ class TransferTest {
     }
 
     @Test
-    fun `cancelling a receive coroutine stops it and the next attempt resumes`() = runBlocking {
-        val source = album(64 * MIB)
-        Engine(laptop).use { laptopEngine ->
-            Engine(phone).use { phoneEngine ->
-                val listener = phoneEngine.listen(0u, CIPHER, trustsLaptop)
-                val outgoing = laptopEngine.prepareSend(listOf(source.path))
-                val port = listener.port()
+    fun `the person cancelling a receive tells the sender and the next attempt resumes`() =
+        runBlocking {
+            val source = album(64 * MIB)
+            Engine(laptop).use { laptopEngine ->
+                Engine(phone).use { phoneEngine ->
+                    val listener = phoneEngine.listen(0u, CIPHER, trustsLaptop)
+                    val outgoing = laptopEngine.prepareSend(listOf(source.path))
+                    val port = listener.port()
 
-                val partial = Recorder(threshold = 8L * MIB)
-                val receive =
-                    async { listener.nextOffer().accept(inbox().path, emptyList(), partial) }
-                val send =
-                    async {
-                        runCatching {
-                            outgoing.sendTo(
-                                "127.0.0.1",
-                                port,
-                                phone.publicKey(),
-                                CIPHER,
-                                Recorder()
-                            )
+                    val partial = Recorder(threshold = 8L * MIB)
+                    val offer = async { listener.nextOffer() }
+                    val receive =
+                        async { offer.await().accept(inbox().path, emptyList(), partial) }
+                    val send =
+                        async {
+                            runCatching {
+                                outgoing.sendTo(
+                                    "127.0.0.1",
+                                    port,
+                                    phone.publicKey(),
+                                    CIPHER,
+                                    Recorder()
+                                )
+                            }
                         }
-                    }
-                withTimeout(30_000) { partial.passed.await() }
-                receive.cancel()
-                val first = withTimeout(30_000) { send.await() }
-                assertTrue(
-                    "the sender hears it was cancelled: ${first.exceptionOrNull()}",
-                    first.exceptionOrNull() is BeamException.Cancelled
-                )
+                    withTimeout(30_000) { partial.passed.await() }
+                    offer.await().cancelByPerson()
+                    receive.cancel()
+                    val first = withTimeout(30_000) { send.await() }
+                    assertTrue(
+                        "the sender hears it was cancelled: ${first.exceptionOrNull()}",
+                        first.exceptionOrNull() is BeamException.Cancelled
+                    )
 
-                val resumed = Recorder()
-                val again =
-                    async { listener.nextOffer().accept(inbox().path, emptyList(), resumed) }
-                val result = outgoing.sendTo(
-                    "127.0.0.1",
-                    port,
-                    phone.publicKey(),
-                    CIPHER,
-                    Recorder()
-                )
-                again.await()
-                assertEquals(SendResult.Delivered, result)
-                assertTrue(
-                    "resumed from ${resumed.reports.first()}",
-                    resumed.reports.first().first > 0
-                )
-                assertSame(source, File(inbox(), "album"))
+                    val resumed = Recorder()
+                    val again =
+                        async { listener.nextOffer().accept(inbox().path, emptyList(), resumed) }
+                    val result = outgoing.sendTo(
+                        "127.0.0.1",
+                        port,
+                        phone.publicKey(),
+                        CIPHER,
+                        Recorder()
+                    )
+                    again.await()
+                    assertEquals(SendResult.Delivered, result)
+                    assertTrue(
+                        "resumed from ${resumed.reports.first()}",
+                        resumed.reports.first().first > 0
+                    )
+                    assertSame(source, File(inbox(), "album"))
+                }
             }
         }
-    }
 
     private fun assertSame(source: File, received: File) {
         source.walkTopDown().filter { it.isFile }.forEach { file ->

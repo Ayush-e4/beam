@@ -17,7 +17,7 @@ use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
 use crate::inbox::{Inbox, QUEUED_OFFERS, Queued};
 use crate::progress::{ProgressListener, reporting};
-use crate::runtime::{blocking, run, run_stoppable};
+use crate::runtime::{ByPerson, blocking, run, run_stoppable};
 use crate::{
     BeamError, DeclineReason, DeviceIdentity, SessionCipher, TransferSummary, TrustedKeys,
 };
@@ -125,6 +125,7 @@ pub struct IncomingOffer {
     peer: beam_core::PublicKey,
     finished: Arc<Finished>,
     sender: Sender,
+    by_person: ByPerson,
 }
 
 /// Where an offer came from, for the abuse limits.
@@ -157,6 +158,7 @@ impl IncomingOffer {
             manifest,
             finished,
             sender,
+            by_person: ByPerson::default(),
         })
     }
 }
@@ -167,6 +169,13 @@ impl IncomingOffer {
     #[must_use]
     pub fn summary(&self) -> TransferSummary {
         TransferSummary::from(&self.manifest)
+    }
+
+    /// Call just before cancelling a receive the person stopped: the sender then hears it was
+    /// cancelled. Otherwise cancelling the call (as when Android stops the app) just drops the
+    /// connection, and the sender tries again later.
+    pub fn cancel_by_person(&self) {
+        self.by_person.set();
     }
 
     /// The sender's authenticated public key; check it against trusted devices before accepting.
@@ -205,9 +214,9 @@ impl IncomingOffer {
     }
 
     /// Receives the offered files into `destination` (an existing folder); `selection` lists
-    /// item IDs to take, empty for all. Returns the saved paths. Cancelling the call tells the
-    /// sender it was cancelled. If it fails or is cancelled, the sender's next attempt resumes
-    /// into the same folder.
+    /// item IDs to take, empty for all. Returns the saved paths. Cancelling the call drops the
+    /// link, or tells the sender it was cancelled after [`IncomingOffer::cancel_by_person`]. If
+    /// it fails or is cancelled, the sender's next attempt resumes into the same folder.
     ///
     /// # Errors
     ///
@@ -224,7 +233,7 @@ impl IncomingOffer {
         let manifest = self.manifest.clone();
         let finished = self.finished.clone();
         let sender = self.peer_public_key();
-        run_stoppable(&self.handle, |stop| async move {
+        run_stoppable(&self.handle, &self.by_person, |stop| async move {
             let mut conn = take(&conn).await?;
             let transfer_id = manifest.transfer_id();
             let receiver = blocking(move || {

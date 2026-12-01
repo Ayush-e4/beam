@@ -177,7 +177,11 @@ class Receiving(
                 )
             }
         ) { progress ->
-            saved = offer.use { it.acceptIntoInbox(context, progress, selection) }
+            saved = offer.use {
+                progress.tellingWhenCancelled(it::cancelByPerson) {
+                    it.acceptIntoInbox(context, progress, selection)
+                }
+            }
             TransferState.Done
         }
     }

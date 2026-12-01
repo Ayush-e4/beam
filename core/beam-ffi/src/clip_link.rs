@@ -179,7 +179,8 @@ impl ClipLink {
     }
 
     /// Sends `transfer` to the browser on a stream of its own, reporting to `progress`.
-    /// Cancelling the call tells the browser it was cancelled; calling again resumes.
+    /// Cancelling the call drops the link, or tells the browser it was cancelled after
+    /// [`OutgoingTransfer::cancel_by_person`]; calling again resumes.
     ///
     /// # Errors
     ///
@@ -192,7 +193,8 @@ impl ClipLink {
     ) -> Result<SendResult, BeamError> {
         let files = self.files()?;
         let connect = async move { files.open().await };
-        run_stoppable(&self.handle, |stop| {
+        let by_person = transfer.by_person.clone();
+        run_stoppable(&self.handle, &by_person, |stop| {
             transfer.sending(connect, progress, stop)
         })
         .await
