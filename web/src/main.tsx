@@ -23,9 +23,13 @@ if (!container) {
 
 const thisDevice = browserName(currentBrowser());
 
-/** The signaling service: set VITE_SIGNAL_URL; development uses `wrangler dev` in signal/. */
+/**
+ * The signaling service (signal/): VITE_SIGNAL_URL if set, else `wrangler dev` while
+ * developing and the deployed Worker in production builds.
+ */
 const signalUrl =
-  import.meta.env.VITE_SIGNAL_URL ?? (import.meta.env.DEV ? 'ws://localhost:8787' : '');
+  import.meta.env.VITE_SIGNAL_URL ??
+  (import.meta.env.DEV ? 'ws://localhost:8787' : 'wss://beam-signal.frisbee.workers.dev');
 
 // `npm run dev`, then open /?preview to see every screen and state with sample data.
 const Preview =
