@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.beam.clipboard.ClipboardEntry
+import app.beam.clipboard.ClipboardRoute
 import app.beam.core.app.Beam
 import app.beam.core.app.StartupState
 import app.beam.core.app.destinations
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             var transfersOpen by rememberSaveable { mutableStateOf(false) }
+            var clipboardOpen by rememberSaveable { mutableStateOf(false) }
             val transfers by remember { Transfers.get(this).registry.transfers }
                 .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
@@ -84,6 +87,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (transfersOpen) {
                         TransfersRoute(onBack = { transfersOpen = false })
+                    } else if (clipboardOpen) {
+                        ClipboardRoute(onBack = { clipboardOpen = false })
                     } else if (pairingOpen) {
                         PairScreen(
                             flow = pairing.flow,
@@ -110,6 +115,13 @@ class MainActivity : ComponentActivity() {
                             onRemove = removeDevice,
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
+                            },
+                            clipboard = {
+                                ClipboardEntry(
+                                    names,
+                                    onOpen = { clipboardOpen = true },
+                                    modifier = Modifier.padding(top = 24.dp)
+                                )
                             },
                             running = transfers.count { it.isRunning },
                             onTransfers = { transfersOpen = true }
