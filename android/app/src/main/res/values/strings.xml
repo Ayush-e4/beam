@@ -40,6 +40,27 @@
     <string name="home_problem_unexpected">Something went wrong while starting Beam. Try again; if it keeps happening, restart your phone.</string>
     <string name="home_retry">Try again</string>
 
+    <!-- Welcome: the first-run screens. -->
+    <string name="welcome_step">%1$d / %2$d</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_later">Later</string>
+    <string name="welcome_not_now">Not now</string>
+    <string name="welcome_other_device">Your computer</string>
+    <string name="welcome_linked_note">Linked</string>
+    <string name="welcome_beam">A beam between this phone and your computer.</string>
+    <string name="welcome_what_eyebrow">Welcome to Beam</string>
+    <string name="welcome_what_headline">One beam between your devices.</string>
+    <string name="welcome_what_body">Send files and what you copy between this phone and your computer or other phones. No cables, no cloud, no account.</string>
+    <string name="welcome_private_eyebrow">Private by design</string>
+    <string name="welcome_private_headline">Straight across your Wi-Fi.</string>
+    <string name="welcome_private_body">Everything goes from one device to the other, end-to-end encrypted. Beam keeps no copy.</string>
+    <string name="welcome_local_network">Android asks before apps use your local network. Allow it so Beam can find your devices on this Wi-Fi and receive from them.</string>
+    <string name="welcome_allow_local_network">Allow on this Wi-Fi</string>
+    <string name="welcome_pair_eyebrow">Pair once</string>
+    <string name="welcome_pair_headline">Then it just opens.</string>
+    <string name="welcome_pair_body">Open Beam in your computer\'s browser, or on another phone, and scan the code it shows. After that, the beam opens by itself whenever both are on the same Wi-Fi.</string>
+
     <!-- Pairing: shared -->
     <string name="pair_title">Pair a device</string>
     <string name="pair_step">%1$d / %2$d</string>
@@ -173,15 +194,24 @@
     <string name="choose_failed">Beam couldn\'t start, so it can\'t send these yet. Open Beam to see what went wrong.</string>
 
     <!-- Home: what keeps this phone off the local network. -->
-    <string name="presence_denied_title">Beam can\'t use this Wi-Fi</string>
+    <string name="presence_denied_title">Let Beam use this Wi-Fi</string>
     <string name="presence_denied_body">Allow Beam on your local network, so your phones nearby can find this one and send to it.</string>
     <string name="presence_listen_title">Other phones can\'t send to this one</string>
     <string name="presence_listen_body">Beam couldn\'t start receiving on this network. Try again, or reconnect to Wi-Fi.</string>
     <string name="presence_discover_title">Beam can\'t look for your phones</string>
     <string name="presence_discover_body">Finding your phones on this Wi-Fi stopped working. Try again, or reconnect to Wi-Fi.</string>
-    <string name="presence_allow">Allow</string>
-    <string name="presence_settings">Open settings</string>
     <string name="presence_retry">Try again</string>
+
+    <!-- Asking for permissions where they are needed. -->
+    <string name="permission_allow">Allow</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="permission_not_now">Not now</string>
+    <string name="permission_blocked">Android won\'t ask again. In Beam\'s settings, open Permissions to allow it.</string>
+    <string name="notify_title">Know when files arrive</string>
+    <string name="notify_reason">When Beam is closed, it asks in a notification before saving files a device sends you, and shows how transfers are going.</string>
+    <string name="nearby_wifi_title">Allow nearby Wi-Fi devices</string>
+    <string name="nearby_wifi_reason">To open its own hotspot, Beam needs Android\'s nearby Wi-Fi devices permission. It never uses it to find your location.</string>
+    <string name="nearby_wifi_reason_location">To open its own hotspot on this version of Android, Beam needs precise location. It only uses it to open the hotspot.</string>
 
     <!-- Transfers: under way, and the history. -->
     <string name="home_transfers">Transfers</string>
@@ -221,4 +251,67 @@
     <string name="outcome_interrupted">Interrupted</string>
     <string name="outcome_interrupted_send">Interrupted · continues when the device is nearby</string>
     <string name="outcome_not_delivered">Not delivered</string>
+
+    <!-- Settings: this phone\'s name, where files go, versions. -->
+    <string name="home_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_this_phone">This phone</string>
+    <string name="settings_name_label">Name</string>
+    <string name="settings_name_hint">Devices you pair from now on see this name. Devices paired before keep the name they saved.</string>
+    <string name="settings_name_save">Save name</string>
+    <string name="settings_name_reset">Use %s</string>
+    <string name="settings_received">Received files</string>
+    <string name="settings_saved_to">Saved to</string>
+    <string name="settings_inbox_unknown">Download/Beam, once storage is available</string>
+    <string name="settings_open_downloads">Open Downloads</string>
+    <string name="settings_about">About</string>
+    <string name="settings_app_version">App</string>
+    <string name="settings_engine_version">Engine</string>
+    <string name="settings_engine_value">%1$s · protocol %2$d.%3$d</string>
+    <string name="settings_unknown">Unknown</string>
+    <!-- Home: the phone's hotspot, for devices that share no Wi-Fi. -->
+    <string name="hotspot_title">No shared Wi-Fi?</string>
+    <string name="hotspot_body">Open a private Wi-Fi network on this phone and let the other device join it. It shares no internet and uses no mobile data.</string>
+    <string name="hotspot_open">Use this phone\'s hotspot</string>
+    <string name="hotspot_opening">Opening the hotspot…</string>
+    <string name="hotspot_on_title">Hotspot on</string>
+    <string name="hotspot_on_body">On the other device, scan this code with the camera to join, or join the network below. Then open Beam on it.</string>
+    <string name="hotspot_qr">Wi-Fi code for joining %s</string>
+    <string name="hotspot_network">Network</string>
+    <string name="hotspot_password">Password</string>
+    <string name="hotspot_no_password">None</string>
+    <string name="hotspot_on_note">It stays on while files move, and turns off by itself after 10 minutes without a transfer.</string>
+    <string name="hotspot_close">Turn off the hotspot</string>
+    <string name="hotspot_closed_idle">The hotspot turned off after 10 minutes without a transfer. Open it again whenever you need it.</string>
+    <string name="hotspot_closed_by_android">Android turned the hotspot off, maybe for another hotspot or a Wi-Fi change. Open it again whenever you need it.</string>
+    <string name="hotspot_failed_title">The hotspot didn\'t open</string>
+    <string name="hotspot_problem_permission">Beam needs your permission to use nearby Wi-Fi before it can open a hotspot.</string>
+    <string name="hotspot_problem_location">Turn on location first: this version of Android asks for it before an app opens a hotspot.</string>
+    <string name="hotspot_problem_channel">No Wi-Fi channel is free for it right now. Try again in a moment.</string>
+    <string name="hotspot_problem_busy">Something else is using the phone\'s Wi-Fi, often its own hotspot. Turn that off, then try again.</string>
+    <string name="hotspot_problem_not_allowed">This phone\'s settings don\'t allow apps to open a hotspot, perhaps because of a work profile.</string>
+    <string name="hotspot_problem_failed">Android couldn\'t open it. Try again in a moment.</string>
+    <!-- Clipboard: linked devices, sending this phone's clipboard, and what arrived. -->
+    <string name="clipboard_title">Clipboard</string>
+    <string name="clipboard_entry_off">Not linked · open Beam in your computer\'s browser</string>
+    <string name="clipboard_entry_one">Linked with %1$s</string>
+    <plurals name="clipboard_entry_more">
+        <item quantity="one">Linked with %1$s and %2$d more</item>
+        <item quantity="other">Linked with %1$s and %2$d more</item>
+    </plurals>
+    <string name="clipboard_linked">Linked now</string>
+    <string name="clipboard_none_linked">No computer is linked right now. Open Beam in your computer\'s browser and the link opens by itself.</string>
+    <string name="clipboard_linked_both_ways">Copies go both ways</string>
+    <string name="clipboard_disconnect">Disconnect</string>
+    <string name="clipboard_disconnect_from">Disconnect %s</string>
+    <string name="clipboard_send">Send this phone\'s clipboard</string>
+    <string name="clipboard_sending">Sending…</string>
+    <string name="clipboard_send_hint">Goes to every linked computer. Away from Beam, use the Send clipboard tile or notification.</string>
+    <string name="clipboard_arrived">Arrived</string>
+    <string name="clipboard_arrived_empty">Nothing yet. What a linked computer copies lands on this phone\'s clipboard and shows up here.</string>
+    <string name="clipboard_from">%1$s · %2$s</string>
+    <string name="clipboard_image">An image</string>
+    <string name="clipboard_hidden_code">A one-time code, kept out of sight</string>
+    <string name="clipboard_hidden">Marked private, so not shown here</string>
+    <string name="clipboard_empty_text">Empty text</string>
 </resources>

@@ -20,16 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.beam.clipboard.ClipboardEntry
+import app.beam.clipboard.ClipboardRoute
 import app.beam.core.app.Beam
+import app.beam.core.app.PhoneNames
 import app.beam.core.app.StartupState
 import app.beam.core.app.destinations
-import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
+import app.beam.hotspot.HotspotSection
+import app.beam.onboarding.FirstRun
+import app.beam.onboarding.WelcomeExit
+import app.beam.onboarding.WelcomeRoute
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
+import app.beam.settings.SettingsRoute
 import app.beam.transfers.TransfersRoute
-import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.DevicesUnreadableCard
 import app.beam.ui.HomeScreen
 import app.beam.ui.OfferPrompt
@@ -38,6 +44,7 @@ import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
 import app.beam.ui.rememberDevicesUnreadable
+import app.beam.ui.permissions.NotifyCard
 import app.beam.ui.rememberPresenceFix
 import app.beam.ui.rememberRemoveDevice
 import app.beam.ui.rememberSendFiles
@@ -49,14 +56,18 @@ import app.beam.ui.waitingOffers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Single activity hosting the Compose UI: home, with pairing and transfers over it. */
+/**
+ * Single activity hosting the Compose UI: the welcome screens on first run, then home, with
+ * pairing and transfers over it.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val beam = Beam.get(this)
         val links = ClipLinks.get(this)
-        val phone = phoneName(this)
+        val phoneNames = PhoneNames.get(this)
+        val firstRun = FirstRun.get(this)
         meetTrustedBrowsersWhileStarted(beam)
         askOnScreenWhileStarted()
         setContent {
@@ -65,6 +76,10 @@ class MainActivity : ComponentActivity() {
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             var transfersOpen by rememberSaveable { mutableStateOf(false) }
+            var settingsOpen by rememberSaveable { mutableStateOf(false) }
+            val phone by phoneNames.name.collectAsStateWithLifecycle()
+            var clipboardOpen by rememberSaveable { mutableStateOf(false) }
+            var welcomed by rememberSaveable { mutableStateOf(firstRun.seen) }
             val transfers by remember { Transfers.get(this).registry.transfers }
                 .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
@@ -80,13 +95,25 @@ class MainActivity : ComponentActivity() {
             val (fix, onFix) = rememberPresenceFix(problems) { parts?.presence?.retry() }
             val (unreadable, onReadAgain) = rememberDevicesUnreadable(parts)
             val answering = rememberCoroutineScope()
-            AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
                 ) {
-                    if (transfersOpen) {
+                    if (!welcomed) {
+                        WelcomeRoute(phone, onDone = { exit ->
+                            firstRun.markSeen()
+                            welcomed = true
+                            if (exit == WelcomeExit.PAIR) {
+                                pairing.begin()
+                                pairingOpen = true
+                            }
+                        })
+                    } else if (transfersOpen) {
                         TransfersRoute(onBack = { transfersOpen = false })
+                    } else if (settingsOpen) {
+                        SettingsRoute(onBack = { settingsOpen = false })
+                    } else if (clipboardOpen) {
+                        ClipboardRoute(onBack = { clipboardOpen = false })
                     } else if (pairingOpen) {
                         PairScreen(
                             flow = pairing.flow,
@@ -118,9 +145,19 @@ class MainActivity : ComponentActivity() {
                                     onReadAgain,
                                     Modifier.padding(top = 24.dp)
                                 )
+                                NotifyCard(destinations.isNotEmpty(), Modifier.padding(top = 24.dp))
                             },
+                            clipboard = {
+                                ClipboardEntry(
+                                    names,
+                                    onOpen = { clipboardOpen = true },
+                                    modifier = Modifier.padding(top = 24.dp)
+                                )
+                            },
+                            hotspot = { HotspotSection(Modifier.padding(top = 24.dp)) },
                             running = transfers.count { it.isRunning },
-                            onTransfers = { transfersOpen = true }
+                            onTransfers = { transfersOpen = true },
+                            onSettings = { settingsOpen = true }
                         )
                     }
                     offers.firstOrNull()?.let { offer ->

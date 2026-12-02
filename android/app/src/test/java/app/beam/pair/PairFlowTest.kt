@@ -56,6 +56,7 @@ class PairFlowTest {
     private val computer = FakeComputer()
     private val codes = mutableListOf<String>()
     private val warnings = mutableListOf<String>()
+    private var name = "Galaxy S21 FE"
 
     private fun TestScope.flow(
         available: Boolean = true,
@@ -63,7 +64,7 @@ class PairFlowTest {
     ) = PairFlow(
         scope = this,
         linker = linker,
-        phoneName = "Galaxy S21 FE",
+        phoneName = { name },
         available = available,
         connectTimeoutMs = 30_000,
         warn = { message, _ -> warnings += message }
@@ -88,6 +89,15 @@ class PairFlowTest {
         assertEquals(listOf("BEAM1:ABC"), codes)
         assertEquals("Galaxy S21 FE", computer.phoneName)
         assertNull(computer.trustedAs)
+    }
+
+    @Test
+    fun aRenamedPhoneIntroducesItselfByItsNewName() = runTest {
+        val flow = flow()
+        name = "Ayush's phone"
+        flow.scanned("BEAM1:ABC")
+        advanceUntilIdle()
+        assertEquals("Ayush's phone", computer.phoneName)
     }
 
     @Test

@@ -3,9 +3,8 @@
 // names, then echoes frames through the encrypted session. Also checks that a browser holding
 // the wrong invite can neither open the offer nor pair. Usage (tools/web-engine-test.sh runs it):
 //   node handshake.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <webtransport_peer binary>
-// CHROMIUM_PATH picks a local Chromium instead of the one Playwright installed.
-import { chromium } from 'playwright-core';
-
+// BEAM_BROWSER picks chromium (the default), firefox or webkit; see browser.mjs.
+import { launchBrowser } from './browser.mjs';
 import { check, offered, openPage, paired, startPeer } from './harness.mjs';
 
 const [pkgDir, peerBin] = process.argv.slice(2);
@@ -131,7 +130,7 @@ async function refusesWrongInvite(browser) {
   }
 }
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
   await pairs(browser);
   await refusesWrongInvite(browser);

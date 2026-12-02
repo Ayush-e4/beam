@@ -153,6 +153,8 @@ class BeamParts internal constructor(
                 null
             }
             introduce(context, engine, trusted)
+            // A name chosen in Settings applies at once.
+            scope.launch { PhoneNames.get(context).name.collect(engine::setDeviceName) }
             val presence = LocalPresence(
                 NetworkPresence(context, engine, receiving, sending, trusted, networks, scope)
             )

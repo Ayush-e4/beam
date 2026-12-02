@@ -4,13 +4,12 @@
 // message is found, an image arrives whole, and stopping ends the link cleanly for the phone.
 // Usage (tools/web-engine-test.sh runs it):
 //   node clipboard.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <browser_link_peer>
-import { chromium } from 'playwright-core';
-
+import { launchBrowser } from './browser.mjs';
 import { check, offered, openPage, startPeer } from './harness.mjs';
 
 const [pkgDir, peerBin] = process.argv.slice(2);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
   const page = await openPage(browser, pkgDir);
   const text = await page.evaluate(() => {

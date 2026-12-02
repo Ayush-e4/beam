@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import app.beam.core.app.StartupProblem
 import app.beam.core.versionInfo
 import app.beam.ui.components.BeamButton
 import app.beam.ui.components.BeamButtonKind
+import app.beam.ui.components.BeamIcons
 import app.beam.ui.components.BeamState
 import app.beam.ui.components.BeamStrip
 import app.beam.ui.components.BeamTextButton
@@ -43,8 +46,10 @@ import app.beam.ui.theme.BeamTheme
  * Home: the beam between this phone and the computer it is linked with, and the way to pair
  * one. [linked] names the computers linked right now; [searchingFor], a trusted computer the
  * phone is looking for while none is linked. [devices] lists every trusted device; [onSend]
- * picks files for one that is reachable, [onRemove] removes one the person confirmed; [presence] says what keeps this phone off the local
- * network. [running] counts transfers under way; [onTransfers] opens them and the history.
+ * picks files for one that is reachable, [onRemove] removes one the person confirmed;
+ * [presence] says what keeps this phone off the local network; [clipboard] leads to the
+ * clipboard; [hotspot] offers this phone's hotspot. [running] counts transfers under way;
+ * [onTransfers] opens them and the history, [onSettings] the settings.
  */
 @Composable
 fun HomeScreen(
@@ -59,8 +64,11 @@ fun HomeScreen(
     onSend: (String) -> Unit = {},
     onRemove: (DeviceRow) -> Unit = {},
     presence: @Composable () -> Unit = {},
+    hotspot: @Composable () -> Unit = {},
+    clipboard: @Composable () -> Unit = {},
     running: Int = 0,
     onTransfers: () -> Unit = {},
+    onSettings: () -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
 ) {
     val copy = homeCopy(linked.firstOrNull(), searchingFor, paired = devices.isNotEmpty())
@@ -82,6 +90,13 @@ fun HomeScreen(
                 },
                 onClick = onTransfers
             )
+            IconButton(onClick = onSettings) {
+                Icon(
+                    BeamIcons.Settings,
+                    stringResource(R.string.home_settings),
+                    Modifier.size(22.dp)
+                )
+            }
         }
         BeamStrip(
             state = copy.state,
@@ -117,7 +132,9 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
         )
         presence()
+        clipboard()
         DevicesSection(devices, onSend, Modifier.padding(top = 32.dp), onRemove)
+        hotspot()
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))
     }
 }
