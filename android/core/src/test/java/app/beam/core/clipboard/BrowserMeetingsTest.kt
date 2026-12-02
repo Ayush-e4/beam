@@ -141,7 +141,7 @@ class BrowserMeetingsTest {
     fun `it stops when the last holder lets go`(): Unit = runBlocking {
         val app = meetings.hold()
         meetings.holdFor(300)
-        listOf(nextWait(), nextWait())
+        repeat(2) { nextWait() }
         app.close()
         app.close() // closing twice lets go once
         assertTrue("the tile still holds it", meetings.waiting.value)
@@ -153,7 +153,7 @@ class BrowserMeetingsTest {
     @Test
     fun `a browser trusted since it started is waited for after a restart`(): Unit = runBlocking {
         val held = meetings.hold()
-        listOf(nextWait(), nextWait())
+        repeat(2) { nextWait() }
         trusted.add(device(4, "Edge", DeviceKind.BROWSER))
         meetings.restart()
         val again = List(3) { nextWait().browser.name }.toSet()
@@ -181,7 +181,7 @@ class BrowserMeetingsTest {
             addresses = { addresses }
         )
         val held = meetings.hold()
-        listOf(nextWait(), nextWait())
+        repeat(2) { nextWait() }
         meetings.networkChanged()
         assertNull("same addresses: the waits go on", withTimeoutOrNull(300) { waits.receive() })
 
