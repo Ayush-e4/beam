@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.beam.core.history.HistoryEntry
 import app.beam.core.history.Outcome
 import app.beam.core.transfers.Direction
+import app.beam.core.transfers.Problem
 import app.beam.core.transfers.TransferState
 import app.beam.core.transfers.TransferStatus
 import app.beam.ui.theme.BeamTheme
@@ -31,20 +32,27 @@ class TransfersScreenTest {
             null, now - 120_000
         )
 
-    private fun show(running: List<TransferStatus>, history: List<HistoryEntry>?) =
-        compose.setContent {
-            BeamTheme {
-                TransfersScreen(
-                    running,
-                    history,
-                    now,
-                    onCancel = { cancelled += it },
-                    onClearHistory = { cleared++ },
-                    onOpenDownloads = { opened++ },
-                    onBack = {}
-                )
-            }
+    private var dismissed = 0
+
+    private fun show(
+        running: List<TransferStatus>,
+        history: List<HistoryEntry>?,
+        failed: List<TransferStatus> = emptyList()
+    ) = compose.setContent {
+        BeamTheme {
+            TransfersScreen(
+                running,
+                history,
+                now,
+                onCancel = { cancelled += it },
+                onClearHistory = { cleared++ },
+                onOpenDownloads = { opened++ },
+                onBack = {},
+                failed = failed,
+                onDismissFailed = { dismissed++ }
+            )
         }
+    }
 
     @Test
     fun aRunningTransferShowsHowFarItIsAndCanBeCancelled() {
@@ -57,7 +65,7 @@ class TransfersScreenTest {
         compose.onNodeWithText("Sending · 25%").assertExists()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(listOf(7L), cancelled)
-        compose.onNodeWithText("Nothing sent or received yet.").assertExists()
+        compose.onNodeWithText("Nothing sent or received yet.", substring = true).assertExists()
     }
 
     @Test
@@ -84,5 +92,24 @@ class TransfersScreenTest {
         show(emptyList(), null)
         compose.onNodeWithText("Beam couldn't read the history", substring = true).assertExists()
         compose.onNodeWithText("Clear history").assertExists()
+    }
+
+    @Test
+    fun aFailedSendSaysWhyAndThatItCarriesOn() {
+        val failed = TransferStatus(
+            9,
+            Direction.SENDING,
+            "trip.mp4",
+            0,
+            100,
+            TransferState.Failed("no answer", Problem.NOT_RECEIVING)
+        )
+        show(emptyList(), emptyList(), listOf(failed))
+        compose.onNodeWithText("Sending · didn't go through").assertExists()
+        compose.onNodeWithText("Beam isn't open on the other device", substring = true)
+            .assertExists()
+        compose.onNodeWithText("Beam sends the rest", substring = true).assertExists()
+        compose.onNodeWithText("Dismiss").performClick()
+        assertEquals(1, dismissed)
     }
 }

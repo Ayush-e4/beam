@@ -63,7 +63,7 @@ fun HomeScreen(
     onTransfers: () -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
 ) {
-    val copy = homeCopy(linked.firstOrNull(), searchingFor)
+    val copy = homeCopy(linked.firstOrNull(), searchingFor, paired = devices.isNotEmpty())
     val off = copy.state == BeamState.OFF
     Column(
         modifier
@@ -92,6 +92,7 @@ fun HomeScreen(
             description = copy.description,
             modifier = Modifier.padding(top = 8.dp)
         )
+        if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Column(Modifier.padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Eyebrow(
                 stringResource(copy.eyebrow),
@@ -117,7 +118,6 @@ fun HomeScreen(
         )
         presence()
         DevicesSection(devices, onSend, Modifier.padding(top = 32.dp), onRemove)
-        if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))
     }
 }
@@ -133,8 +133,9 @@ private data class HomeCopy(
     val body: String
 )
 
+/** [paired]: some device is trusted, though no computer is linked or looked for. */
 @Composable
-private fun homeCopy(linked: String?, searchingFor: String?): HomeCopy = when {
+private fun homeCopy(linked: String?, searchingFor: String?, paired: Boolean): HomeCopy = when {
     linked != null -> HomeCopy(
         state = BeamState.LINKED,
         computer = linked,
@@ -159,8 +160,8 @@ private fun homeCopy(linked: String?, searchingFor: String?): HomeCopy = when {
         note = R.string.home_not_paired_note,
         description = stringResource(R.string.home_beam_off),
         eyebrow = R.string.home_eyebrow_off,
-        headline = R.string.home_headline_off,
-        body = stringResource(R.string.home_body_off)
+        headline = if (paired) R.string.home_headline_off_paired else R.string.home_headline_off,
+        body = stringResource(if (paired) R.string.home_body_off_paired else R.string.home_body_off)
     )
 }
 
@@ -189,7 +190,7 @@ private fun StartupCard(problem: StartupProblem, onRetry: () -> Unit) {
     val colors = BeamTheme.colors
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.padding(top = 20.dp).fillMaxWidth().background(colors.dangerTint, shape)
+        Modifier.padding(top = 24.dp).fillMaxWidth().background(colors.dangerTint, shape)
             .border(1.dp, colors.hairline, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
