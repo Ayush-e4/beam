@@ -32,13 +32,13 @@ import app.beam.onboarding.WelcomeRoute
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.transfers.TransfersRoute
-import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
 import app.beam.ui.OfferPrompt
 import app.beam.ui.PresenceCard
 import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
+import app.beam.ui.permissions.NotifyCard
 import app.beam.ui.rememberPresenceFix
 import app.beam.ui.rememberRemoveDevice
 import app.beam.ui.rememberSendFiles
@@ -85,7 +85,6 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(emptySet())
             val (fix, onFix) = rememberPresenceFix(problems) { parts?.presence?.retry() }
             val answering = rememberCoroutineScope()
-            AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
@@ -127,6 +126,7 @@ class MainActivity : ComponentActivity() {
                             onRemove = removeDevice,
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
+                                NotifyCard(destinations.isNotEmpty(), Modifier.padding(top = 24.dp))
                             },
                             running = transfers.count { it.isRunning },
                             onTransfers = { transfersOpen = true }
