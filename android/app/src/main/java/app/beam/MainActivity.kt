@@ -26,6 +26,9 @@ import app.beam.core.app.destinations
 import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
+import app.beam.onboarding.FirstRun
+import app.beam.onboarding.WelcomeExit
+import app.beam.onboarding.WelcomeRoute
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.transfers.TransfersRoute
@@ -47,7 +50,10 @@ import app.beam.ui.waitingOffers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Single activity hosting the Compose UI: home, with pairing and transfers over it. */
+/**
+ * Single activity hosting the Compose UI: the welcome screens on first run, then home, with
+ * pairing and transfers over it.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +61,7 @@ class MainActivity : ComponentActivity() {
         val beam = Beam.get(this)
         val links = ClipLinks.get(this)
         val phone = phoneName(this)
+        val firstRun = FirstRun.get(this)
         meetTrustedBrowsersWhileStarted(beam)
         askOnScreenWhileStarted()
         setContent {
@@ -63,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             var transfersOpen by rememberSaveable { mutableStateOf(false) }
+            var welcomed by rememberSaveable { mutableStateOf(firstRun.seen) }
             val transfers by remember { Transfers.get(this).registry.transfers }
                 .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
@@ -82,7 +90,16 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
                 ) {
-                    if (transfersOpen) {
+                    if (!welcomed) {
+                        WelcomeRoute(phone, onDone = { exit ->
+                            firstRun.markSeen()
+                            welcomed = true
+                            if (exit == WelcomeExit.PAIR) {
+                                pairing.begin()
+                                pairingOpen = true
+                            }
+                        })
+                    } else if (transfersOpen) {
                         TransfersRoute(onBack = { transfersOpen = false })
                     } else if (pairingOpen) {
                         PairScreen(

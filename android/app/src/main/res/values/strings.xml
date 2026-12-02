@@ -38,6 +38,27 @@
     <string name="home_problem_unexpected">Something went wrong while starting Beam.</string>
     <string name="home_retry">Try again</string>
 
+    <!-- Welcome: the first-run screens. -->
+    <string name="welcome_step">%1$d / %2$d</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_later">Later</string>
+    <string name="welcome_not_now">Not now</string>
+    <string name="welcome_other_device">Your computer</string>
+    <string name="welcome_linked_note">Linked</string>
+    <string name="welcome_beam">A beam between this phone and your computer.</string>
+    <string name="welcome_what_eyebrow">Welcome to Beam</string>
+    <string name="welcome_what_headline">One beam between your devices.</string>
+    <string name="welcome_what_body">Send files and what you copy between this phone and your computer or other phones. No cables, no cloud, no account.</string>
+    <string name="welcome_private_eyebrow">Private by design</string>
+    <string name="welcome_private_headline">Straight across your Wi-Fi.</string>
+    <string name="welcome_private_body">Everything goes from one device to the other, end-to-end encrypted. Beam keeps no copy.</string>
+    <string name="welcome_local_network">Android asks before apps use your local network. Allow it so Beam can find your devices on this Wi-Fi and receive from them.</string>
+    <string name="welcome_allow_local_network">Allow on this Wi-Fi</string>
+    <string name="welcome_pair_eyebrow">Pair once</string>
+    <string name="welcome_pair_headline">Then it just opens.</string>
+    <string name="welcome_pair_body">Open Beam in your computer\'s browser, or on another phone, and scan the code it shows. After that, the beam opens by itself whenever both are on the same Wi-Fi.</string>
+
     <!-- Pairing: shared -->
     <string name="pair_title">Pair a device</string>
     <string name="pair_step">%1$d / %2$d</string>
