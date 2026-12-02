@@ -19,8 +19,8 @@ class TransferRunner(
     private val onStarted: () -> Unit
 ) {
     /**
-     * Starts a transfer and returns its ID. [work] does it, reporting to the listener it is
-     * given, and returns how it ended ([TransferState.Done] or [TransferState.Declined]).
+     * Starts a transfer and returns its ID. [work] does it, reporting to the [RunningTransfer]
+     * it is given, and returns how it ended ([TransferState.Done] or [TransferState.Declined]).
      * Engine and storage errors end it as [TransferState.Failed]; cancelling ends it as
      * [TransferState.Cancelled]. [onEnded] hears how it ended, and the error or cancellation
      * behind it if any, just before [registry] shows it ended.
@@ -30,14 +30,13 @@ class TransferRunner(
         title: String,
         bytesTotal: Long,
         onEnded: (TransferState.Ended, Throwable?) -> Unit = { _, _ -> },
-        work: suspend (ProgressListener) -> TransferState.Ended
+        work: suspend (RunningTransfer) -> TransferState.Ended
     ): Long {
         var id = 0L
+        val progress = RunningTransfer { done, total ->
+            registry.progress(id, done.toLong(), total.toLong())
+        }
         val job = scope.launch(start = CoroutineStart.LAZY) {
-            val progress = object : ProgressListener {
-                override fun onProgress(bytesDone: ULong, bytesTotal: ULong) =
-                    registry.progress(id, bytesDone.toLong(), bytesTotal.toLong())
-            }
             var cause: Throwable? = null
             val ended = try {
                 work(progress)
@@ -61,7 +60,7 @@ class TransferRunner(
             onEnded(ended, cause)
             registry.end(id, ended)
         }
-        id = registry.add(direction, title, bytesTotal, job)
+        id = registry.add(direction, title, bytesTotal, job, progress::cancellingByPerson)
         onStarted()
         job.start()
         return id
@@ -77,4 +76,39 @@ internal fun BeamException.reason(): String = when (this) {
     is BeamException.Crypto -> detail
     is BeamException.Cancelled -> detail
     is BeamException.Internal -> detail
+}
+
+/**
+ * A running transfer: where its work reports progress, and how the engine hears that the
+ * person is the one cancelling it.
+ */
+class RunningTransfer internal constructor(
+    private val report: (bytesDone: ULong, bytesTotal: ULong) -> Unit
+) : ProgressListener {
+    @Volatile
+    private var tell: (() -> Unit)? = null
+
+    override fun onProgress(bytesDone: ULong, bytesTotal: ULong) = report(bytesDone, bytesTotal)
+
+    /**
+     * Runs [block]; if the person cancels meanwhile, [tell] runs first (the engine's
+     * `cancelByPerson`), so the other device hears it was cancelled. Any other cancel, such as
+     * Android stopping the app, just drops the link and the transfer resumes later.
+     */
+    suspend fun <T> tellingWhenCancelled(tell: () -> Unit, block: suspend () -> T): T {
+        this.tell = tell
+        try {
+            return block()
+        } finally {
+            this.tell = null
+        }
+    }
+
+    internal fun cancellingByPerson() {
+        try {
+            tell?.invoke()
+        } catch (e: IllegalStateException) {
+            // The engine's object was just closed: the transfer ended, so there is no one to tell.
+        }
+    }
 }

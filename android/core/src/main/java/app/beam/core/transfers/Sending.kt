@@ -102,9 +102,11 @@ class Sending(
             onEnded
         ) { progress ->
             outgoing.use {
-                when (val result = link.sendFiles(it, progress)) {
-                    SendResult.Delivered -> TransferState.Done
-                    is SendResult.Declined -> TransferState.Declined(result.reason)
+                progress.tellingWhenCancelled(it::cancelByPerson) {
+                    when (val result = link.sendFiles(it, progress)) {
+                        SendResult.Delivered -> TransferState.Done
+                        is SendResult.Declined -> TransferState.Declined(result.reason)
+                    }
                 }
             }
         }
@@ -160,7 +162,11 @@ class Sending(
                     ?: prepare(send.kind, send.sources, send.transferId).also {
                         summary = it.summary()
                     }
-                val ended = transfer.use { deliver(it, nearby, progress) }
+                val ended = transfer.use {
+                    progress.tellingWhenCancelled(it::cancelByPerson) {
+                        deliver(it, nearby, progress)
+                    }
+                }
                 forget(send.transferId)
                 ended
             } catch (e: CancellationException) {

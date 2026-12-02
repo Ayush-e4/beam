@@ -133,6 +133,35 @@ class TransferRunnerTest {
     }
 
     @Test
+    fun `only the person cancelling tells the engine, before the work is cancelled`() =
+        runBlocking {
+            val told = java.util.concurrent.ConcurrentLinkedQueue<String>()
+            fun telling(name: String, running: CompletableDeferred<Unit>) =
+                runner.start(Direction.RECEIVING, name, 1) { transfer ->
+                    transfer.tellingWhenCancelled({ told += name }) {
+                        running.complete(Unit)
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            told += "$name cancelled"
+                        }
+                    }
+                }
+            val first = CompletableDeferred<Unit>()
+            val byPerson = telling("a", first)
+            first.await()
+            registry.cancel(byPerson)
+            ended(byPerson)
+
+            val second = CompletableDeferred<Unit>()
+            val byAndroid = telling("b", second)
+            second.await()
+            registry.cancelAll(byPerson = false)
+            ended(byAndroid)
+            assertEquals(listOf("a", "a cancelled", "b cancelled"), told.toList())
+        }
+
+    @Test
     fun `onEnded hears the ending and its cause before the registry shows it`() = runBlocking {
         val heard = java.util.concurrent.ConcurrentLinkedQueue<Pair<TransferState, Throwable?>>()
         fun hear(state: TransferState.Ended, cause: Throwable?) {
