@@ -83,7 +83,8 @@ class ClipLinksTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val put = Channel<ReceivedClip>(Channel.UNLIMITED)
     private var linkedCalls = 0
-    private val links = ClipLinks(scope, { put.trySend(it) }, { linkedCalls++ }, { _, _ -> })
+    private val links =
+        ClipLinks(scope, { put.trySend(it) }, { linkedCalls++ }, { _, _ -> }, now = { 1_000L })
 
     @After
     fun stop() = scope.cancel()
@@ -159,5 +160,31 @@ class ClipLinksTest {
         link.arrive.close()
         waitUntilLinked(0)
         assertTrue(link.closed)
+    }
+
+    @Test
+    fun `recent lists what arrived, newest first, without secrets`() = runBlocking {
+        val link = FakeLink()
+        links.add("Chrome on Mac", link)
+        link.arrive.send(text("first"))
+        link.arrive.send(ReceivedClip(ClipBody.Text("482913"), ClipKind.CODE, true, "482913"))
+        val recent = withTimeout(5_000) { links.recent.first { it.size == 2 } }
+        assertEquals(
+            listOf(
+                RecentClip("Chrome on Mac", ClipKind.CODE, null, sensitive = true, 1_000L),
+                RecentClip("Chrome on Mac", ClipKind.TEXT, "first", sensitive = false, 1_000L)
+            ),
+            recent
+        )
+    }
+
+    @Test
+    fun `recent keeps only the last arrivals`() = runBlocking {
+        val link = FakeLink()
+        links.add("A", link)
+        repeat(ClipLinks.RECENT_KEPT + 3) { link.arrive.send(text("copy $it")) }
+        val last = "copy ${ClipLinks.RECENT_KEPT + 2}"
+        val recent = withTimeout(5_000) { links.recent.first { it.firstOrNull()?.preview == last } }
+        assertEquals(ClipLinks.RECENT_KEPT, recent.size)
     }
 }

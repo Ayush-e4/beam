@@ -39,7 +39,11 @@ class ClipLinks internal constructor(
     private val scope: CoroutineScope,
     private val put: (ReceivedClip) -> Unit,
     private val onLinked: () -> Unit,
-    private val warn: (String, Throwable) -> Unit = { message, error -> Log.w(TAG, message, error) }
+    private val warn: (
+        String,
+        Throwable
+    ) -> Unit = { message, error -> Log.w(TAG, message, error) },
+    private val now: () -> Long = System::currentTimeMillis
 ) {
     private class Entry(val device: LinkedDevice, val link: ClipLinkInterface)
 
@@ -52,12 +56,16 @@ class ClipLinks internal constructor(
     private val devices = MutableStateFlow<List<LinkedDevice>>(emptyList())
 
     private val arrived = MutableSharedFlow<Arrival>(extraBufferCapacity = ARRIVALS_KEPT)
+    private val kept = MutableStateFlow<List<RecentClip>>(emptyList())
 
     /** The devices linked right now. */
     val linked: StateFlow<List<LinkedDevice>> = devices.asStateFlow()
 
     /** Each item a linked device copied, once it is on the clipboard, for showing it. */
     val arrivals: SharedFlow<Arrival> = arrived.asSharedFlow()
+
+    /** What linked devices copied while Beam runs, newest first: the last [RECENT_KEPT]. */
+    val recent: StateFlow<List<RecentClip>> = kept.asStateFlow()
 
     /** Starts using [link] with the device called [name]: its copies land on the clipboard. */
     fun add(name: String, link: ClipLinkInterface): LinkedDevice {
@@ -136,6 +144,8 @@ class ClipLinks internal constructor(
                 try {
                     put(clip)
                     arrived.tryEmit(Arrival(device, clip))
+                    val item = RecentClip.of(device.name, clip, now())
+                    kept.update { (listOf(item) + it).take(RECENT_KEPT) }
                 } catch (e: IOException) {
                     warn("could not keep the image ${device.name} copied", e)
                 }
@@ -157,6 +167,9 @@ class ClipLinks internal constructor(
     companion object {
         private const val TAG = "BeamClipLinks"
         private const val ARRIVALS_KEPT = 16
+
+        /** How many arrivals [recent] lists. */
+        const val RECENT_KEPT = 20
 
         @Volatile
         private var instance: ClipLinks? = null

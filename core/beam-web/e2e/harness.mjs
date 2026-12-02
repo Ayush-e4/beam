@@ -2,12 +2,13 @@
 // serves the engine, and the check that prints each result.
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-// Never contacted: every request to it is answered by the route below.
-export const ORIGIN = 'http://localhost:9';
+import { newContext } from './browser.mjs';
+
 const STEP_MS = 20_000;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -49,24 +50,41 @@ export async function paired(peer) {
   return { code, browserName };
 }
 
-// A page on ORIGIN that serves the engine (`/beam_web.js`, `/beam_web_bg.wasm` from `pkgDir`)
-// and the scripts in this folder (`/worker.mjs`), with the engine loaded as `globalThis.beam`.
+// Serves the engine (`/beam_web.js`, `/beam_web_bg.wasm` from `pkgDir`) and the scripts in this
+// folder (`/worker.mjs`) on 127.0.0.1, a secure context. A real server, not Playwright's
+// routing: Firefox holds back WebTransport sessions while a page's requests are routed.
+const origins = new Map();
+function serveEngine(pkgDir) {
+  if (!origins.has(pkgDir)) {
+    const server = createServer(async (request, response) => {
+      const name = path.basename(new URL(request.url ?? '/', 'http://x').pathname);
+      if (name === '') {
+        response.writeHead(200, { 'content-type': 'text/html' });
+        return response.end('<!doctype html><title>beam</title>');
+      }
+      const dir = name.startsWith('beam_web') ? pkgDir : here;
+      const type = name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript';
+      try {
+        const body = await readFile(path.join(dir, name));
+        response.writeHead(200, { 'content-type': type }).end(body);
+      } catch {
+        response.writeHead(404).end();
+      }
+    });
+    server.unref(); // the tests end when they're done, not when the server is
+    const listening = new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origins.set(pkgDir, listening.then(() => `http://127.0.0.1:${server.address().port}`));
+  }
+  return origins.get(pkgDir);
+}
+
+// A page that loads the engine served above as `globalThis.beam`.
 export async function openPage(browser, pkgDir) {
-  const context = await browser.newContext();
-  await context.grantPermissions(['local-network-access']); // to reach 127.0.0.1
-  // The context's route also answers the page's workers.
-  await context.route(`${ORIGIN}/**`, async (route) => {
-    const name = path.basename(new URL(route.request().url()).pathname);
-    if (name === '') {
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>beam</title>' });
-    }
-    const dir = name.startsWith('beam_web') ? pkgDir : here;
-    const contentType = name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript';
-    return route.fulfill({ contentType, body: await readFile(path.join(dir, name)) });
-  });
+  const origin = await serveEngine(pkgDir);
+  const context = await newContext(browser);
   const page = await context.newPage();
   page.on('pageerror', (error) => console.error('page error:', error));
-  await page.goto(`${ORIGIN}/`);
+  await page.goto(`${origin}/`);
   await page.evaluate(async () => {
     const beam = await import('/beam_web.js');
     await beam.default();

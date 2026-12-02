@@ -28,15 +28,23 @@ class PresenceCardTest {
             setOf(PresenceProblem.LOCAL_NETWORK_DENIED, PresenceProblem.CANT_DISCOVER),
             PresenceFix.ALLOW
         )
-        compose.onNodeWithText("BEAM CAN'T USE THIS WI-FI").assertExists()
+        compose.onNodeWithText("LET BEAM USE THIS WI-FI").assertExists()
         compose.onNodeWithText("Allow").performClick()
         assertEquals(1, fixed)
     }
 
     @Test
-    fun onceRefusedForGoodItOpensSettings() {
+    fun onceRefusedForGoodItOpensSettingsAndSaysWhy() {
         show(setOf(PresenceProblem.LOCAL_NETWORK_DENIED), PresenceFix.OPEN_SETTINGS)
         compose.onNodeWithText("Open settings").assertExists()
+        compose.onNodeWithText("Android won't ask again", substring = true).assertExists()
+    }
+
+    @Test
+    fun notNowHidesTheLocalNetworkAsk() {
+        show(setOf(PresenceProblem.LOCAL_NETWORK_DENIED), PresenceFix.ALLOW)
+        compose.onNodeWithText("Not now").performClick()
+        compose.onNodeWithText("Allow").assertDoesNotExist()
     }
 
     @Test

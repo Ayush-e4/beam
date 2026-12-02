@@ -7,11 +7,11 @@
 //   node pairing.e2e.mjs <web/dist built for the signaling service> <browser_pairing_peer> <ws://signaling>
 import path from 'node:path';
 
-import { chromium } from 'playwright-core';
-
+import { launchBrowser, newContext } from '../../core/beam-web/e2e/browser.mjs';
 import { check, offered, startPeer } from '../../core/beam-web/e2e/harness.mjs';
 
 import { serve } from './serve.mjs';
+import { needsWebTransport } from './webtransport.mjs';
 
 const [dist, peerBin, signaling] = process.argv.slice(2);
 const STEP_MS = 30_000;
@@ -29,13 +29,13 @@ async function postInRoom(room, hex) {
 }
 
 const server = await serve(path.resolve(dist));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
-    const context = await browser.newContext();
-    await context.grantPermissions(['local-network-access']);
+    const context = await newContext(browser);
     const page = await context.newPage();
     page.on('pageerror', (error) => console.error('page error:', error));
     await page.goto(server.url);
+    await needsWebTransport(page);
 
     const code = page.locator('svg[data-invite]');
     await code.waitFor({ timeout: STEP_MS });
