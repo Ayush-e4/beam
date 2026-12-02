@@ -11,8 +11,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,15 +36,64 @@ import app.beam.pair.show.QrImage
 import app.beam.ui.components.BeamButton
 import app.beam.ui.components.BeamButtonKind
 import app.beam.ui.components.Eyebrow
+import app.beam.ui.permissions.NearbyWifiCard
+import app.beam.ui.permissions.PermissionAsk
+import app.beam.ui.permissions.rememberNearbyWifiAsk
 import app.beam.ui.theme.BeamTheme
 
-/** [HotspotCard] for this phone's hotspot, which outlives the screen while transfers run. */
+/**
+ * [HotspotCard] for this phone's hotspot, which outlives the screen while transfers run.
+ * Opening it needs the nearby Wi-Fi permission: without it, [NearbyWifiCard] asks first, and
+ * the hotspot opens once it is allowed, from Android's request or from settings.
+ */
 @Composable
 fun HotspotSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val hotspot = remember { Transfers.get(context).hotspot }
     val state by hotspot.state.collectAsStateWithLifecycle()
-    HotspotCard(state, onOpen = hotspot::open, onClose = hotspot::close, modifier = modifier)
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberNearbyWifiAsk()
+    LaunchedEffect(asking, ask.granted) {
+        if (asking && ask.granted) {
+            asking = false
+            hotspot.open()
+        }
+    }
+    HotspotOrAsk(
+        state,
+        ask,
+        asking,
+        onAsking = { asking = it },
+        onOpen = hotspot::open,
+        onClose = hotspot::close,
+        modifier = modifier
+    )
+}
+
+/**
+ * [HotspotCard], or [NearbyWifiCard] while [asking]: opening without [ask]'s permission starts
+ * asking ([onAsking] true) instead of calling [onOpen]; "Not now" stops asking.
+ */
+@Composable
+internal fun HotspotOrAsk(
+    state: HotspotState,
+    ask: PermissionAsk,
+    asking: Boolean,
+    onAsking: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (asking) {
+        NearbyWifiCard(ask, onNotNow = { onAsking(false) }, modifier = modifier)
+    } else {
+        HotspotCard(
+            state,
+            onOpen = { if (ask.granted) onOpen() else onAsking(true) },
+            onClose = onClose,
+            modifier = modifier
+        )
+    }
 }
 
 /**
