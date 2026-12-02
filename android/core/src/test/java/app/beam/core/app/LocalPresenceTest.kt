@@ -36,6 +36,7 @@ class LocalPresenceTest {
         var listenFails: Exception? = null
         var discoverFails: Exception? = null
         var resumedWith: Flow<List<NearbyDevice>>? = null
+        var refreshedWith: Flow<List<NearbyDevice>>? = null
 
         override suspend fun listen() {
             listenFails?.let { throw it }
@@ -68,6 +69,11 @@ class LocalPresenceTest {
             resumedWith = nearby
             awaitCancellation()
         }
+
+        override suspend fun refresh(nearby: Flow<List<NearbyDevice>>) {
+            refreshedWith = nearby
+            awaitCancellation()
+        }
     }
 
     @Test
@@ -80,6 +86,7 @@ class LocalPresenceTest {
         assertEquals(listOf("listen", "announce $PORT"), parts.events)
         assertEquals(listOf(phone), presence.nearby.value)
         assertEquals(listOf(phone), parts.resumedWith?.first()) // resumes for phones found
+        assertEquals(listOf(phone), parts.refreshedWith?.first()) // and tells them a new key
         job.cancel()
     }
 

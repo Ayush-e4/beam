@@ -103,6 +103,13 @@ can't bounce a device's own offer back to it.
   beacon's tag; to everyone else the beacon is random. Removing a trusted device moves this
   device to the next generation, so the removed device can no longer recognise it; the
   remaining trusted devices learn the new key the next time the two connect.
+- **Refreshing the key:** the device that moved to a new generation still recognises the
+  devices it kept, so when one shows up nearby it connects to that device's listener (the
+  same Noise handshake as a transfer) and opens with `HELLO` instead of `OFFER`: its name and
+  new discovery key. A listener that trusts the sender keeps both and answers with its own
+  `HELLO`; then the sender marks that device up to date. A listener that doesn't trust it
+  closes without answering. Removing a browser needs no new generation: browsers don't look
+  for beacons.
 - After recognising a beacon, a device still connects with the Noise handshake for the
   stored public key, so a forged or replayed beacon can waste a connection attempt but
   can't impersonate anyone.

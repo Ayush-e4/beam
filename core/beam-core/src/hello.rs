@@ -106,12 +106,7 @@ pub async fn exchange_hello<S: AsyncRead + AsyncWrite + Unpin>(
     conn: &mut Connection<S>,
     local: &Hello,
 ) -> Result<Hello> {
-    conn.send(&Frame::new(
-        FrameType::Hello,
-        CONTROL_STREAM,
-        local.encode(),
-    )?)
-    .await?;
+    send_hello(conn, local).await?;
     let frame = conn
         .recv()
         .await?
@@ -125,6 +120,19 @@ pub async fn exchange_hello<S: AsyncRead + AsyncWrite + Unpin>(
     let peer = Hello::decode(&frame.payload)?;
     local.version.ensure_compatible(peer.version)?;
     Ok(peer)
+}
+
+/// Sends `local` as a `HELLO` frame.
+///
+/// # Errors
+///
+/// Network errors if the link fails.
+pub async fn send_hello<S: AsyncRead + AsyncWrite + Unpin>(
+    conn: &mut Connection<S>,
+    local: &Hello,
+) -> Result<()> {
+    let frame = Frame::new(FrameType::Hello, CONTROL_STREAM, local.encode())?;
+    conn.send(&frame).await
 }
 
 #[cfg(test)]

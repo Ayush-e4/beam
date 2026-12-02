@@ -16,6 +16,7 @@ use tokio::task::AbortHandle;
 use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
 use crate::inbox::{Inbox, QUEUED_OFFERS, Queued};
+use crate::introduction::Introduction;
 use crate::progress::{ProgressListener, reporting};
 use crate::runtime::{blocking, run, run_stoppable};
 use crate::{
@@ -52,7 +53,7 @@ impl Listener {
     pub(crate) fn new(
         handle: Handle,
         acceptor: TcpAcceptor,
-        identity: Arc<DeviceIdentity>,
+        (identity, introduction): (Arc<DeviceIdentity>, Arc<Introduction>),
         cipher: SessionCipher,
         finished: Arc<Finished>,
         trusted: Arc<dyn TrustedKeys>,
@@ -63,6 +64,7 @@ impl Listener {
             handle: handle.clone(),
             acceptor,
             identity,
+            introduction,
             cipher: cipher.into(),
             finished,
             trusted,

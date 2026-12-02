@@ -265,6 +265,12 @@ impl TrustedKeys for Keys {
     fn is_trusted(&self, public_key: Vec<u8>) -> bool {
         self.0.contains(&public_key)
     }
+
+    /// The CLI doesn't look for devices on the network, so it has no use for their discovery
+    /// keys: it answers trusted devices but keeps nothing.
+    fn refresh_device(&self, public_key: Vec<u8>, _name: String, _discovery_key: Vec<u8>) -> bool {
+        self.is_trusted(public_key)
+    }
 }
 
 struct Quiet;

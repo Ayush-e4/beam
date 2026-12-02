@@ -31,6 +31,10 @@ impl TrustedKeys for Nobody {
     fn is_trusted(&self, _: Vec<u8>) -> bool {
         false
     }
+
+    fn refresh_device(&self, _: Vec<u8>, _: String, _: Vec<u8>) -> bool {
+        false
+    }
 }
 
 struct Device {

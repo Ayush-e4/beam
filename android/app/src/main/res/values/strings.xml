@@ -146,6 +146,13 @@
     <string name="devices_phone_outdated">Phone · nearby, needs a Beam update</string>
     <string name="devices_browser_linked">Browser · linked</string>
     <string name="devices_browser_away">Browser · open Beam in it</string>
+    <string name="devices_more">More for %s</string>
+    <string name="devices_remove">Remove</string>
+    <string name="devices_remove_title">Remove %s?</string>
+    <string name="devices_remove_phone">It won\'t be able to send to this phone or find it on Wi-Fi, and files waiting to go to it won\'t be sent. To use it again, pair again.</string>
+    <string name="devices_remove_browser">Its link closes, it can\'t reach this phone any more, and files waiting to go to it won\'t be sent. To use it again, pair again.</string>
+    <string name="devices_remove_keep">Keep</string>
+    <string name="devices_remove_failed">Couldn\'t remove %s. Try again.</string>
 
     <!-- Choosing where files shared with Beam go. -->
     <string name="choose_eyebrow">Send with Beam</string>

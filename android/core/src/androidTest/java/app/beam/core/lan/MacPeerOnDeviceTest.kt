@@ -170,6 +170,8 @@ class MacPeerOnDeviceTest {
 
     private class Only(private val key: ByteArray) : TrustedKeys {
         override fun isTrusted(publicKey: ByteArray) = publicKey.contentEquals(key)
+        override fun refreshDevice(publicKey: ByteArray, name: String, discoveryKey: ByteArray) =
+            isTrusted(publicKey)
     }
 
     private object Quiet : ProgressListener {

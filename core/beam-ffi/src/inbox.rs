@@ -1,6 +1,7 @@
 //! The listener's background half. It accepts connections and, for many devices at once, runs
 //! the handshake and reads the offer, queueing the offers the app should see. A device that
-//! connects and stays silent only holds its own slot, never the whole listener.
+//! connects and stays silent only holds its own slot, never the whole listener. A trusted
+//! device may open with a hello instead, to say its new name and discovery key.
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -9,7 +10,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use beam_core::tcp::{HANDSHAKE_TIMEOUT, TcpAcceptor};
-use beam_core::{Cipher, Connection, Handshake, confirm_received, read_offer, reject_offer};
+use beam_core::{
+    Cipher, Connection, Handshake, Hello, Opening, ProtocolVersion, confirm_received, read_opening,
+    reject_offer, send_hello,
+};
 use tokio::net::TcpStream;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
@@ -18,7 +22,8 @@ use tokio::time::timeout;
 
 use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
-use crate::incoming::{IncomingOffer, PeerIo, Sender};
+use crate::incoming::{IncomingOffer, Link, PeerIo, Sender};
+use crate::introduction::Introduction;
 use crate::{BeamError, DeclineReason, DeviceIdentity, TrustedKeys};
 
 /// How long a connected device has to send its offer.
@@ -43,6 +48,7 @@ pub(crate) struct Inbox {
     pub(crate) handle: Handle,
     pub(crate) acceptor: TcpAcceptor,
     pub(crate) identity: Arc<DeviceIdentity>,
+    pub(crate) introduction: Arc<Introduction>,
     pub(crate) cipher: Cipher,
     pub(crate) finished: Arc<Finished>,
     pub(crate) trusted: Arc<dyn TrustedKeys>,
@@ -105,10 +111,17 @@ impl Inbox {
         let stream: Box<dyn PeerIo> = Box::new(stream);
         let establishing = Connection::establish(stream, handshake);
         let mut conn = timeout(HANDSHAKE_TIMEOUT, establishing).await.ok()?.ok()?;
-        let manifest = timeout(OFFER_TIMEOUT, read_offer(&mut conn))
+        let opening = timeout(OFFER_TIMEOUT, read_opening(&mut conn))
             .await
             .ok()?
             .ok()?;
+        let manifest = match opening {
+            Opening::Offer(manifest) => manifest,
+            Opening::Hello(hello) => {
+                self.answer(&mut conn, hello).await;
+                return None;
+            }
+        };
         if self.finished.contains(manifest.transfer_id()) {
             // A repeat of a saved transfer: confirm so the sender finishes. If that fails, it
             // asks again on its next attempt.
@@ -135,6 +148,27 @@ impl Inbox {
             finished,
             sender,
         ))
+    }
+}
+
+impl Inbox {
+    /// Keeps a trusted device's new name and discovery key and answers with this device's
+    /// own. Anyone else hears nothing: the connection just closes.
+    async fn answer(&self, conn: &mut Link, peer: Hello) {
+        if ProtocolVersion::CURRENT
+            .ensure_compatible(peer.version)
+            .is_err()
+        {
+            return;
+        }
+        let key = conn.peer().as_bytes().to_vec();
+        let discovery_key = peer.discovery_key.as_bytes().to_vec();
+        if !self.trusted.refresh_device(key, peer.name, discovery_key) {
+            return;
+        }
+        let local = self.introduction.hello(self.identity.keypair());
+        // Best effort: if it fails, the device asks again next time it finds this one.
+        let _ = timeout(OFFER_TIMEOUT, send_hello(conn, &local)).await;
     }
 }
 

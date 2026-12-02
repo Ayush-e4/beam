@@ -37,6 +37,8 @@ pub mod receiver_side;
 pub use receiver_side::{
     confirm_received, read_offer, receive_transfer, receive_transfer_noting, reject_offer,
 };
+pub mod opening;
+pub use opening::{Opening, read_opening};
 pub mod stopping;
 pub use stopping::{receive_transfer_until, send_transfer_until};
 

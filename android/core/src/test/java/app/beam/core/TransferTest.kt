@@ -32,6 +32,8 @@ class TransferTest {
     private val phone = DeviceIdentity.generate()
     private val trustsLaptop = object : TrustedKeys {
         override fun isTrusted(publicKey: ByteArray) = publicKey.contentEquals(laptop.publicKey())
+        override fun refreshDevice(publicKey: ByteArray, name: String, discoveryKey: ByteArray) =
+            isTrusted(publicKey)
     }
 
     private fun album(bigFile: Int): File {

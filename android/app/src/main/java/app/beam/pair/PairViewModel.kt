@@ -1,13 +1,11 @@
 package app.beam.pair
 
 import android.app.Application
-import android.content.Context
-import android.os.Build
-import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.beam.core.app.Beam
 import app.beam.core.app.Signaling
+import app.beam.core.app.phoneName
 import app.beam.core.clipboard.BrowserLinking
 
 /** Pairing with a computer or phone, kept across rotations. [begin] when the pairing screen opens. */
@@ -38,9 +36,3 @@ class PairViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() = flow.close()
 }
-
-/** The name the person gave this phone in Android's settings ("Galaxy S21 FE"). */
-fun phoneName(context: Context): String =
-    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
-        ?.takeIf { it.isNotBlank() }
-        ?: Build.MODEL

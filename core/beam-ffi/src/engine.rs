@@ -3,7 +3,6 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime};
 
 use beam_core::staging::remove_stale;
@@ -16,6 +15,7 @@ use crate::browser_meeting::{BrowserMeeting, MeetingSetup};
 use crate::browser_pairing::BrowserPairing;
 use crate::finished::Finished;
 use crate::incoming::Listener;
+use crate::introduction::Introduction;
 use crate::pairing::{Local, PairedDevice, PairingHost, pair_with};
 use crate::runtime::{blocking, run};
 use crate::types::peer_key;
@@ -27,7 +27,7 @@ pub struct Engine {
     runtime: Option<Runtime>,
     pub(crate) identity: Arc<DeviceIdentity>,
     finished: Arc<Finished>,
-    discovery_generation: AtomicU32,
+    pub(crate) introduction: Arc<Introduction>,
 }
 
 #[uniffi::export]
@@ -50,15 +50,14 @@ impl Engine {
             runtime: Some(runtime),
             identity,
             finished: Arc::default(),
-            discovery_generation: AtomicU32::new(0),
+            introduction: Arc::default(),
         }))
     }
 
     /// Sets the discovery key generation the app keeps (0 until a trusted device is removed;
     /// then one more). Devices paired from now on get the key for this generation.
     pub fn set_discovery_generation(&self, generation: u32) {
-        self.discovery_generation
-            .store(generation, Ordering::Relaxed);
+        self.introduction.set_generation(generation);
     }
 
     /// A new beacon to announce as this device's mDNS service name, for the current discovery
@@ -118,7 +117,9 @@ impl Engine {
     /// Listens for transfers on `port` (0 picks a free one), on every network interface.
     /// Devices connecting must use `cipher`. Each offer says whether `trusted` knows the
     /// sender; offers from unknown devices are rate-limited per address, and an address whose
-    /// offers keep being declined is refused for a while.
+    /// offers keep being declined is refused for a while. A trusted device may instead say
+    /// its new name and discovery key ([`Engine::refresh_peer`]): `trusted` keeps them and
+    /// the listener answers with this device's own.
     ///
     /// # Errors
     ///
@@ -132,11 +133,13 @@ impl Engine {
         let handle = self.handle()?;
         let identity = self.identity.clone();
         let finished = self.finished.clone();
+        let introduction = self.introduction.clone();
         let task = handle.clone();
         run(&handle, async move {
             let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, port));
             let acceptor = TcpAcceptor::bind(addr).await?;
-            Listener::new(task, acceptor, identity, cipher, finished, trusted)
+            let local = (identity, introduction);
+            Listener::new(task, acceptor, local, cipher, finished, trusted)
         })
         .await
     }
@@ -259,8 +262,7 @@ impl Engine {
 
 impl Engine {
     fn discovery_key(&self) -> DiscoveryKey {
-        let generation = self.discovery_generation.load(Ordering::Relaxed);
-        DiscoveryKey::derive(self.identity.keypair(), generation)
+        self.introduction.discovery_key(self.identity.keypair())
     }
 
     pub(crate) fn handle(&self) -> Result<tokio::runtime::Handle, BeamError> {

@@ -108,6 +108,8 @@ class HotspotOnDeviceTest {
 
     private object NobodyTrusted : TrustedKeys {
         override fun isTrusted(publicKey: ByteArray) = false
+        override fun refreshDevice(publicKey: ByteArray, name: String, discoveryKey: ByteArray) =
+            isTrusted(publicKey)
     }
 
     private object Quiet : ProgressListener {

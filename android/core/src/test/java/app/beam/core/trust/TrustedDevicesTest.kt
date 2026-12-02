@@ -1,5 +1,6 @@
 package app.beam.core.trust
 
+import app.beam.core.PeerIntroduction
 import app.beam.core.SessionCipher
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -83,6 +84,90 @@ class TrustedDevicesTest {
         assertFalse(store.remove("id-1"))
         assertEquals(emptyList<TrustedDevice>(), TrustedDevices(file).all())
         assertFalse(File(file.path + ".tmp").exists())
+    }
+
+    @Test
+    fun `removing a phone moves to a new discovery generation that kept phones are behind`() {
+        val store = TrustedDevices(file)
+        store.add(device(1))
+        store.add(device(2))
+        store.add(device(3).copy(kind = DeviceKind.BROWSER))
+        assertEquals(0, store.generation())
+
+        store.remove("id-3") // a browser can't look for beacons: no new key needed
+        assertEquals(0, store.generation())
+        store.remove("id-1")
+
+        val reloaded = TrustedDevices(file)
+        assertEquals(1, reloaded.generation())
+        assertEquals(listOf("id-2"), reloaded.behind().map { it.deviceId })
+    }
+
+    @Test
+    fun `a phone told the new key is up to date, with the name and key it answered`() {
+        val store = TrustedDevices(file)
+        store.add(device(1))
+        store.add(device(2))
+        store.remove("id-1")
+        val kept = store.all().single()
+        val answer = PeerIntroduction("Pixel 9 Pro", ByteArray(32) { 55 })
+
+        store.refreshed(kept, generation = 1, answer)
+
+        val now = TrustedDevices(file).all().single()
+        assertEquals(emptyList<TrustedDevice>(), TrustedDevices(file).behind())
+        assertEquals("Pixel 9 Pro", now.name)
+        assertTrue(now.discoveryKey.contentEquals(answer.discoveryKey))
+        store.remove("id-2")
+        store.refreshed(kept, generation = 2, answer) // removed meanwhile: nothing comes back
+        assertEquals(emptyList<TrustedDevice>(), TrustedDevices(file).all())
+    }
+
+    @Test
+    fun `phones paired after a removal already know the new key`() {
+        val store = TrustedDevices(file)
+        store.add(device(1))
+        store.remove("id-1")
+        store.add(device(2))
+        assertEquals(1, store.all().single().knowsGeneration)
+        assertEquals(emptyList<TrustedDevice>(), store.behind())
+    }
+
+    @Test
+    fun `a trusted device that says its new name and key is updated, others are not`() {
+        val store = TrustedDevices(file)
+        store.add(device(1))
+        val key = ByteArray(32) { 77 }
+        assertTrue(store.refreshDevice(ByteArray(32) { 1 }, "Renamed", key))
+        assertFalse(store.refreshDevice(ByteArray(32) { 9 }, "Stranger", key))
+        val kept = TrustedDevices(file).all().single()
+        assertEquals("Renamed", kept.name)
+        assertTrue(kept.discoveryKey.contentEquals(key))
+    }
+
+    @Test
+    fun `a file from before generations keeps its devices at generation 0`() {
+        // Format 3: no generation, and devices without the generation they know.
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.writeByte(3)
+            out.writeInt(1)
+            out.writeUTF("phone-1")
+            out.writeShort(32)
+            out.write(ByteArray(32) { 7 })
+            out.writeUTF("Pixel")
+            out.writeUTF(SessionCipher.AES_GCM.name)
+            out.writeShort(32)
+            out.write(ByteArray(32) { 9 })
+            out.writeLong(42)
+            out.writeUTF(DeviceKind.PHONE.name)
+        }
+        file.parentFile?.mkdirs()
+        file.writeBytes(bytes.toByteArray())
+
+        val store = TrustedDevices(file)
+        assertEquals(0, store.generation())
+        assertEquals("Pixel" to 0, store.all().single().let { it.name to it.knowsGeneration })
     }
 
     @Test

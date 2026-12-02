@@ -48,11 +48,17 @@ fun Destination.row(): DeviceRow {
 }
 
 /**
- * The trusted devices, each with where it is and, when files can go to it now, a button to
- * send some. Shows nothing while there are none.
+ * The trusted devices, each with where it is, a button to send files when they can go to it
+ * now, and a menu to remove it ([onRemove], once the person confirmed). Shows nothing while
+ * there are none.
  */
 @Composable
-fun DevicesSection(rows: List<DeviceRow>, onSend: (String) -> Unit, modifier: Modifier = Modifier) {
+fun DevicesSection(
+    rows: List<DeviceRow>,
+    onSend: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onRemove: (DeviceRow) -> Unit = {}
+) {
     if (rows.isEmpty()) return
     val colors = BeamTheme.colors
     val shape = RoundedCornerShape(18.dp)
@@ -61,14 +67,14 @@ fun DevicesSection(rows: List<DeviceRow>, onSend: (String) -> Unit, modifier: Mo
         Column(Modifier.fillMaxWidth().border(1.dp, colors.hairline, shape)) {
             rows.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(color = colors.hairline)
-                DeviceLine(row, onSend)
+                DeviceLine(row, onSend, onRemove)
             }
         }
     }
 }
 
 @Composable
-private fun DeviceLine(row: DeviceRow, onSend: (String) -> Unit) {
+private fun DeviceLine(row: DeviceRow, onSend: (String) -> Unit, onRemove: (DeviceRow) -> Unit) {
     val colors = BeamTheme.colors
     val here = row.reach == DeviceReach.NEARBY || row.reach == DeviceReach.LINKED
     Row(
@@ -99,6 +105,7 @@ private fun DeviceLine(row: DeviceRow, onSend: (String) -> Unit) {
                 modifier = Modifier.semantics { contentDescription = described }
             )
         }
+        DeviceMenu(row, onRemove)
     }
 }
 

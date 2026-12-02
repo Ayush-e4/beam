@@ -81,7 +81,7 @@ pub use discovery::{Beacon, DiscoveryKey};
 pub use error::{BeamError, ErrorCategory, Result};
 pub use frame::{Decoded, Frame, FrameType};
 pub use handshake::{Cipher, Established, Handshake, Role};
-pub use hello::{Hello, exchange_hello};
+pub use hello::{Hello, exchange_hello, send_hello};
 pub use integrity::{ChunkLayout, FileHashes, Hash, RootHasher};
 pub use invite::PairingInvite;
 pub use journal::Journal;
@@ -107,8 +107,9 @@ pub use signaling::{SignalFrom, SignalMessage, SignalSeal};
 pub use storage_file::StorageFile;
 #[cfg(any(feature = "native", target_family = "wasm"))]
 pub use transfer::{
-    SendOutcome, confirm_received, read_offer, receive_transfer, receive_transfer_noting,
-    receive_transfer_until, reject_offer, send_transfer, send_transfer_until,
+    Opening, SendOutcome, confirm_received, read_offer, read_opening, receive_transfer,
+    receive_transfer_noting, receive_transfer_until, reject_offer, send_transfer,
+    send_transfer_until,
 };
 pub use transfer_staging::TransferStaging;
 pub use verification::VerificationCode;

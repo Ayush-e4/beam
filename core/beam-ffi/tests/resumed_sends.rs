@@ -23,6 +23,10 @@ impl TrustedKeys for TrustsNobody {
     fn is_trusted(&self, _public_key: Vec<u8>) -> bool {
         false
     }
+
+    fn refresh_device(&self, _: Vec<u8>, _: String, _: Vec<u8>) -> bool {
+        false
+    }
 }
 
 /// Keeps the first report; wakes `passed` once `threshold` bytes are done.
