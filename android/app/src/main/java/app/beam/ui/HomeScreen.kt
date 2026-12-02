@@ -45,7 +45,8 @@ import app.beam.ui.theme.BeamTheme
  * phone is looking for while none is linked. [devices] lists every trusted device; [onSend]
  * picks files for one that is reachable, [onRemove] removes one the person confirmed;
  * [presence] says what keeps this phone off the local network; [clipboard] leads to the
- * clipboard. [running] counts transfers under way; [onTransfers] opens them and the history.
+ * clipboard; [hotspot] offers this phone's hotspot. [running] counts transfers under way;
+ * [onTransfers] opens them and the history.
  */
 @Composable
 fun HomeScreen(
@@ -60,6 +61,7 @@ fun HomeScreen(
     onSend: (String) -> Unit = {},
     onRemove: (DeviceRow) -> Unit = {},
     presence: @Composable () -> Unit = {},
+    hotspot: @Composable () -> Unit = {},
     clipboard: @Composable () -> Unit = {},
     running: Int = 0,
     onTransfers: () -> Unit = {},
@@ -120,6 +122,7 @@ fun HomeScreen(
         presence()
         clipboard()
         DevicesSection(devices, onSend, Modifier.padding(top = 32.dp), onRemove)
+        hotspot()
         if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))
     }

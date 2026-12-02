@@ -28,6 +28,7 @@ import app.beam.core.app.destinations
 import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
+import app.beam.hotspot.HotspotSection
 import app.beam.onboarding.FirstRun
 import app.beam.onboarding.WelcomeExit
 import app.beam.onboarding.WelcomeRoute
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.padding(top = 24.dp)
                                 )
                             },
+                            hotspot = { HotspotSection(Modifier.padding(top = 24.dp)) },
                             running = transfers.count { it.isRunning },
                             onTransfers = { transfersOpen = true }
                         )
