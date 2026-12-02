@@ -24,6 +24,7 @@ import app.beam.R
 import app.beam.core.history.HistoryEntry
 import app.beam.core.history.Outcome
 import app.beam.core.transfers.Direction
+import app.beam.core.transfers.Problem
 import app.beam.core.transfers.TransferState
 import app.beam.core.transfers.TransferStatus
 import app.beam.ui.components.BeamIcons
@@ -33,9 +34,10 @@ import app.beam.ui.components.Eyebrow
 import app.beam.ui.theme.BeamTheme
 
 /**
- * Transfers: the ones [running] now, each of which can be stopped, then the [history] of what
- * was sent and received, newest first. A null [history] couldn't be read; clearing it still
- * works. Received files that were saved open the Downloads app.
+ * Transfers: the ones [running] now, each of which can be stopped, the ones that [failed]
+ * since Beam opened, each with why and what to do (until dismissed), then the [history] of
+ * what was sent and received, newest first. A null [history] couldn't be read; clearing it
+ * still works. Received files that were saved open the Downloads app.
  */
 @Composable
 fun TransfersScreen(
@@ -45,7 +47,9 @@ fun TransfersScreen(
     onCancel: (Long) -> Unit,
     onClearHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    failed: List<TransferStatus> = emptyList(),
+    onDismissFailed: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val colors = BeamTheme.colors
@@ -60,6 +64,15 @@ fun TransfersScreen(
             if (running.isNotEmpty()) {
                 item { Section(R.string.transfers_now) }
                 items(running, key = { "now-${it.id}" }) { RunningRow(it, onCancel) }
+            }
+            if (failed.isNotEmpty()) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Section(R.string.transfers_failed, Modifier.weight(1f))
+                        BeamTextButton(stringResource(R.string.transfers_dismiss), onDismissFailed)
+                    }
+                }
+                items(failed, key = { "failed-${it.id}" }) { FailedRow(it) }
             }
             item {
                 Row(
@@ -118,7 +131,17 @@ private fun TransfersScreenPreview() {
             onCancel = {},
             onClearHistory = {},
             onOpenDownloads = {},
-            onBack = {}
+            onBack = {},
+            failed = listOf(
+                TransferStatus(
+                    2,
+                    Direction.SENDING,
+                    "trip.mp4",
+                    0,
+                    900_000_000,
+                    TransferState.Failed("no answer", Problem.NETWORK_BLOCKS_DEVICES)
+                )
+            )
         )
     }
 }

@@ -46,6 +46,7 @@ import app.beam.ui.theme.BeamTheme
 /**
  * Where shared files go: a sheet over the app that shared them, listing the trusted devices.
  * Reachable ones can be chosen; while [sending], Beam opens the files and nothing can be.
+ * Until Beam has [started], the list isn't known; if it couldn't start, the sheet says so.
  */
 @Composable
 fun ChooseDeviceSheet(
@@ -54,7 +55,8 @@ fun ChooseDeviceSheet(
     sending: Boolean,
     onChoose: (String) -> Unit,
     onOpenBeam: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    started: SheetStartup = SheetStartup.READY
 ) {
     val colors = BeamTheme.colors
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -78,8 +80,10 @@ fun ChooseDeviceSheet(
                 modifier = Modifier.semantics { heading() }
             )
             when {
-                sending -> Opening()
-                rows.isEmpty() -> NoDevices(onOpenBeam)
+                sending -> Waiting(R.string.choose_opening)
+                started == SheetStartup.STARTING -> Waiting(R.string.choose_starting)
+                started == SheetStartup.FAILED -> OpenBeam(R.string.choose_failed, onOpenBeam)
+                rows.isEmpty() -> OpenBeam(R.string.choose_no_devices, onOpenBeam)
                 else -> {
                     rows.forEach { DeviceChoice(it, onChoose) }
                     if (rows.none(::reachable)) {
@@ -135,20 +139,21 @@ private fun DeviceChoice(row: DeviceRow, onChoose: (String) -> Unit) {
 }
 
 @Composable
-private fun Opening() {
+private fun Waiting(text: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.choose_opening), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
+/** Nothing can be sent from here ([why]): Beam itself is where to go next. */
 @Composable
-private fun NoDevices(onOpenBeam: () -> Unit) {
+private fun OpenBeam(why: Int, onOpenBeam: () -> Unit) {
     Text(
-        stringResource(R.string.choose_no_devices),
+        stringResource(why),
         style = MaterialTheme.typography.bodyMedium,
         color = BeamTheme.colors.text2
     )
@@ -179,6 +184,22 @@ private fun ChooseDeviceSheetPreview() {
             onChoose = {},
             onOpenBeam = {},
             onCancel = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ChooseDeviceSheetFailedPreview() {
+    BeamTheme {
+        ChooseDeviceSheet(
+            files = 1,
+            rows = emptyList(),
+            sending = false,
+            onChoose = {},
+            onOpenBeam = {},
+            onCancel = {},
+            started = SheetStartup.FAILED
         )
     }
 }

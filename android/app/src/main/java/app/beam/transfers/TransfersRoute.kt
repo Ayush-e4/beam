@@ -24,6 +24,8 @@ fun TransfersRoute(onBack: () -> Unit) {
         onCancel = transfers.registry::cancel,
         onClearHistory = { transfers.history.clearIn(scope) },
         onOpenDownloads = { openDownloads(context) },
-        onBack = onBack
+        onBack = onBack,
+        failed = all.failed(),
+        onDismissFailed = transfers.registry::clearFinished
     )
 }

@@ -39,8 +39,9 @@ class ChooseDeviceActivity : ComponentActivity() {
         setContent {
             val state by beam.state.collectAsStateWithLifecycle()
             val parts = (state as? StartupState.Ready)?.value
-            val destinations by remember(parts) { parts?.destinations() ?: flowOf(emptyList()) }
-                .collectAsStateWithLifecycle(emptyList())
+            val listed by remember(parts) { parts?.destinations() ?: flowOf(null) }
+                .collectAsStateWithLifecycle(null)
+            val destinations = listed.orEmpty()
             var sending by rememberSaveable { mutableStateOf(false) }
             BeamTheme {
                 ChooseDeviceSheet(
@@ -57,7 +58,8 @@ class ChooseDeviceActivity : ComponentActivity() {
                         startActivity(Intent(this, MainActivity::class.java))
                         finish()
                     },
-                    onCancel = ::finish
+                    onCancel = ::finish,
+                    started = state.sheetStartup(listed = listed != null)
                 )
             }
         }

@@ -23,6 +23,8 @@
     <string name="home_eyebrow_off">Getting started</string>
     <string name="home_headline_linked">The beam is open.</string>
     <string name="home_headline_off">Nothing linked yet.</string>
+    <string name="home_headline_off_paired">No computer yet.</string>
+    <string name="home_body_off_paired">Send files to your phones below. Pair a computer too, and what you copy on one lands on the other. Open Beam in the computer\'s browser first.</string>
     <string name="home_body_linked">What you copy here lands on %1$s, and what you copy there lands here.</string>
     <string name="home_body_off">Pair your computer once, then what you copy on one lands on the other. Open Beam in the computer\'s browser first.</string>
     <string name="home_pair">Pair a device</string>
@@ -32,10 +34,10 @@
     <string name="home_starting">Starting…</string>
     <string name="home_ready">This phone · %1$s</string>
     <string name="home_identity_replaced">This phone has a new identity, so devices paired before need to pair again.</string>
-    <string name="home_problem_keystore">Beam couldn\'t use Android\'s secure key storage.</string>
+    <string name="home_problem_keystore">Beam couldn\'t use Android\'s secure key storage. Restart your phone, then try again.</string>
     <string name="home_problem_storage">Beam couldn\'t save its files. Free up some space, then try again.</string>
-    <string name="home_problem_engine">Beam\'s engine couldn\'t start.</string>
-    <string name="home_problem_unexpected">Something went wrong while starting Beam.</string>
+    <string name="home_problem_engine">Beam\'s engine couldn\'t start. Try again; if it keeps happening, restart your phone.</string>
+    <string name="home_problem_unexpected">Something went wrong while starting Beam. Try again; if it keeps happening, restart your phone.</string>
     <string name="home_retry">Try again</string>
 
     <!-- Welcome: the first-run screens. -->
@@ -173,6 +175,8 @@
     <string name="devices_remove_phone">It won\'t be able to send to this phone or find it on Wi-Fi, and files waiting to go to it won\'t be sent. To use it again, pair again.</string>
     <string name="devices_remove_browser">Its link closes, it can\'t reach this phone any more, and files waiting to go to it won\'t be sent. To use it again, pair again.</string>
     <string name="devices_remove_keep">Keep</string>
+    <string name="devices_unreadable_title">Beam couldn\'t read your devices</string>
+    <string name="devices_unreadable_body">The list of devices you paired couldn\'t be read, so Beam can\'t find them or send to them. Free up some space on this phone, then try again.</string>
     <string name="devices_remove_failed">Couldn\'t remove %s. Try again.</string>
 
     <!-- Choosing where files shared with Beam go. -->
@@ -186,6 +190,8 @@
     <string name="choose_open_beam">Open Beam</string>
     <string name="choose_opening">Opening the files…</string>
     <string name="choose_cancel">Cancel</string>
+    <string name="choose_starting">Getting your devices…</string>
+    <string name="choose_failed">Beam couldn\'t start, so it can\'t send these yet. Open Beam to see what went wrong.</string>
 
     <!-- Home: what keeps this phone off the local network. -->
     <string name="presence_denied_title">Let Beam use this Wi-Fi</string>
@@ -217,7 +223,18 @@
     <string name="transfers_now">Now</string>
     <string name="transfers_history">History</string>
     <string name="transfers_clear">Clear history</string>
-    <string name="transfers_empty">Nothing sent or received yet.</string>
+    <string name="transfers_empty">Nothing sent or received yet. Send files to a device from Home, or share them to Beam from any app.</string>
+    <string name="transfers_failed">Didn\'t go through</string>
+    <string name="transfers_dismiss">Dismiss</string>
+    <string name="transfers_send_failed">Sending · didn\'t go through</string>
+    <string name="transfers_receive_failed">Receiving · didn\'t go through</string>
+    <string name="transfers_continues">Beam sends the rest by itself once it can reach the device.</string>
+    <string name="transfer_problem_vpn">A VPN on this phone is blocking nearby devices. Allow local network access in it, or pause it.</string>
+    <string name="transfer_problem_network">This Wi-Fi seems to stop devices from reaching each other. Try another network, or a hotspot.</string>
+    <string name="transfer_problem_not_receiving">Beam isn\'t open on the other device. Open it there, on the same Wi-Fi.</string>
+    <string name="transfer_problem_out_of_reach">The other device isn\'t nearby, or is switched off.</string>
+    <string name="transfer_problem_send">Something went wrong while sending. Try sending the files again.</string>
+    <string name="transfer_problem_receive">Beam couldn\'t save the files. Free up some space on this phone, then ask for them again.</string>
     <string name="transfers_unreadable">Beam couldn\'t read the history. Clear it to start a new one.</string>
     <string name="transfers_sending">Sending</string>
     <string name="transfers_receiving">Receiving</string>

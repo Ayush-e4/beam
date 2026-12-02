@@ -23,7 +23,11 @@ class ChooseDeviceSheetTest {
     private var cancelled = false
     private var openedBeam = false
 
-    private fun show(rows: List<DeviceRow>, sending: Boolean = false) = compose.setContent {
+    private fun show(
+        rows: List<DeviceRow>,
+        sending: Boolean = false,
+        started: SheetStartup = SheetStartup.READY
+    ) = compose.setContent {
         BeamTheme {
             ChooseDeviceSheet(
                 files = 3,
@@ -31,7 +35,8 @@ class ChooseDeviceSheetTest {
                 sending = sending,
                 onChoose = { chosen += it },
                 onOpenBeam = { openedBeam = true },
-                onCancel = { cancelled = true }
+                onCancel = { cancelled = true },
+                started = started
             )
         }
     }
@@ -76,5 +81,20 @@ class ChooseDeviceSheetTest {
         show(listOf(pixel))
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(cancelled)
+    }
+
+    @Test
+    fun whileBeamStartsItDoesNotSayNothingIsPaired() {
+        show(emptyList(), started = SheetStartup.STARTING)
+        compose.onNodeWithText("Getting your devices…").assertExists()
+        compose.onNodeWithText("You haven't paired", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun ifBeamCouldNotStartItSaysSoAndOpensBeam() {
+        show(emptyList(), started = SheetStartup.FAILED)
+        compose.onNodeWithText("Beam couldn't start", substring = true).assertExists()
+        compose.onNodeWithText("Open Beam").performClick()
+        assertTrue(openedBeam)
     }
 }
