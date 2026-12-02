@@ -102,6 +102,8 @@ class InboxOnDeviceTest {
 
     private object NobodyTrusted : TrustedKeys {
         override fun isTrusted(publicKey: ByteArray) = false
+        override fun refreshDevice(publicKey: ByteArray, name: String, discoveryKey: ByteArray) =
+            isTrusted(publicKey)
     }
 
     private object Ignore : ProgressListener {

@@ -20,6 +20,7 @@ import app.beam.core.transfers.Sending
 import app.beam.core.transfers.SourceKind
 import app.beam.core.transfers.Transfers
 import app.beam.core.transfers.note
+import app.beam.core.trust.TrustedDevice
 import app.beam.core.trust.TrustedDevices
 import java.io.IOException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -66,6 +67,28 @@ class BeamParts internal constructor(
 
     /** Pairing with another phone: show a code, or scan one. */
     fun phonePairing(): PhonePairing = PhonePairing(engine, trusted, CIPHER)
+
+    /**
+     * Stops trusting [device] and ends its live link, if it is a linked browser. A removed
+     * phone moves this one to a new discovery key: announced at once, so the removed phone
+     * can't recognise it nearby, and told to the phones kept as they show up. Sends waiting
+     * for the device are dropped when next tried. Reads and writes files: not on the main
+     * thread.
+     *
+     * @throws IOException if the trusted devices can't be read or written.
+     */
+    fun forget(device: TrustedDevice) {
+        val before = trusted.generation()
+        if (!trusted.remove(device.deviceId)) return
+        clipLinks.linked.value
+            .filter { it.publicKey.contentEquals(device.publicKey) }
+            .forEach(clipLinks::disconnect)
+        val generation = trusted.generation()
+        if (generation != before) {
+            engine.setDiscoveryGeneration(generation.toUInt())
+            presence.retry() // announces a beacon made with the new key
+        }
+    }
 
     internal companion object {
         private const val TAG = "BeamParts"
@@ -129,8 +152,9 @@ class BeamParts internal constructor(
             } else {
                 null
             }
+            introduce(context, engine, trusted)
             val presence = LocalPresence(
-                NetworkPresence(context, engine, receiving, sending, trusted, scope)
+                NetworkPresence(context, engine, receiving, sending, trusted, networks, scope)
             )
             val parts = BeamParts(
                 identity,
@@ -164,6 +188,19 @@ class BeamParts internal constructor(
             }
             networks.start() // last, so a failure above leaves no callback registered
             return parts
+        }
+
+        /**
+         * Gives the engine what this phone tells trusted devices: its name and discovery
+         * generation. If the list can't be read, generation 0: pairing and sending still work.
+         */
+        private fun introduce(context: Context, engine: Engine, trusted: TrustedDevices) {
+            engine.setDeviceName(phoneName(context))
+            try {
+                engine.setDiscoveryGeneration(trusted.generation().toUInt())
+            } catch (e: IOException) {
+                Log.e(TAG, "trusted devices unreadable; announcing the first discovery key", e)
+            }
         }
 
         /** The trusted device's name, or null (shown as unknown) if the list can't be read. */

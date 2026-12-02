@@ -24,6 +24,10 @@ impl TrustedKeys for Trusts {
     fn is_trusted(&self, public_key: Vec<u8>) -> bool {
         public_key == self.0
     }
+
+    fn refresh_device(&self, _: Vec<u8>, _: String, _: Vec<u8>) -> bool {
+        false
+    }
 }
 
 /// Records every report; wakes `passed` once `threshold` bytes are done.

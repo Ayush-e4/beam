@@ -41,9 +41,22 @@ const CLOSE_GRACE: Duration = Duration::from_secs(5);
 pub async fn read_offer<S: AsyncRead + AsyncWrite + Unpin>(
     conn: &mut Connection<S>,
 ) -> Result<Manifest> {
+    let first = recv_frame(conn).await?;
+    offer_from(conn, first).await
+}
+
+/// Reads the rest of an offer whose `first` frame has arrived.
+pub(crate) async fn offer_from<S: AsyncRead + AsyncWrite + Unpin>(
+    conn: &mut Connection<S>,
+    first: Frame,
+) -> Result<Manifest> {
     let mut assembler = OfferAssembler::new();
+    let mut next = Some(first);
     loop {
-        let frame = recv_frame(conn).await?;
+        let frame = match next.take() {
+            Some(frame) => frame,
+            None => recv_frame(conn).await?,
+        };
         match frame.frame_type {
             FrameType::Offer => {
                 if let Some(manifest) = assembler.push(&frame.payload)? {

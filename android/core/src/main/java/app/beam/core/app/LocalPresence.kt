@@ -45,12 +45,15 @@ interface PresenceParts {
 
     /** Resumes remembered sends whenever their device is in [nearby], until cancelled. */
     suspend fun resume(nearby: Flow<List<NearbyDevice>>)
+
+    /** Tells phones in [nearby] this phone's new discovery key, until cancelled. */
+    suspend fun refresh(nearby: Flow<List<NearbyDevice>>)
 }
 
 /**
  * This phone on the local network while a Beam screen shows: it listens for trusted phones'
- * offers, announces itself to them, finds them ([nearby]) and resumes remembered sends once
- * their device shows up. Off screen it stops, so other phones can't reach it; offers already
+ * offers, announces itself to them, finds them ([nearby]), resumes remembered sends once
+ * their device shows up and tells them a new discovery key. Off screen it stops, so other phones can't reach it; offers already
  * waiting keep waiting (their notification asks). Each part fails alone, into [problems].
  */
 class LocalPresence(
@@ -101,6 +104,7 @@ class LocalPresence(
             part(PresenceProblem.CANT_DISCOVER) { parts.discover().collect { found.value = it } }
         }
         launch { parts.resume(found) }
+        launch { parts.refresh(found) }
     }
 
     /** Runs one part; its failure is noted as [problem] and leaves the others running. */

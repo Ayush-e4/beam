@@ -23,11 +23,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.beam.core.app.Beam
 import app.beam.core.app.StartupState
 import app.beam.core.app.destinations
+import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
-import app.beam.pair.phoneName
 import app.beam.transfers.TransfersRoute
 import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
@@ -37,6 +37,7 @@ import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
 import app.beam.ui.rememberPresenceFix
+import app.beam.ui.rememberRemoveDevice
 import app.beam.ui.rememberSendFiles
 import app.beam.ui.row
 import app.beam.ui.searchingFor
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
             val destinations by remember(parts) { parts?.destinations() ?: flowOf(emptyList()) }
                 .collectAsStateWithLifecycle(emptyList())
             val sendFiles = rememberSendFiles(destinations)
+            val removeDevice = rememberRemoveDevice(parts)
             val problems by remember(parts) { parts?.presence?.problems ?: flowOf(emptySet()) }
                 .collectAsStateWithLifecycle(emptySet())
             val (fix, onFix) = rememberPresenceFix(problems) { parts?.presence?.retry() }
@@ -105,6 +107,7 @@ class MainActivity : ComponentActivity() {
                             onRetry = beam::retry,
                             devices = destinations.map { it.row() },
                             onSend = sendFiles,
+                            onRemove = removeDevice,
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
                             },

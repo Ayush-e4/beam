@@ -29,6 +29,10 @@ impl TrustedKeys for Trusts {
     fn is_trusted(&self, public_key: Vec<u8>) -> bool {
         self.0.contains(&public_key)
     }
+
+    fn refresh_device(&self, _: Vec<u8>, _: String, _: Vec<u8>) -> bool {
+        false
+    }
 }
 
 struct Device {
