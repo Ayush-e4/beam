@@ -20,6 +20,7 @@ mod identity;
 mod inbox;
 mod incoming;
 mod introduction;
+mod linger;
 mod network;
 mod outgoing;
 mod pairing;

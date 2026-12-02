@@ -140,7 +140,9 @@ prints how long the 8 MiB took. The phone's screen must be on and unlocked.
   as the app drives it: progress on both sides, declining, a device with another key, and a
   repeated offer for a saved transfer. `tests/cancelling.rs` stops transfers part way: the
   person cancelling tells the other device, while Android stopping a send or receive just drops
-  the link, and each resumes on the next attempt.
+  the link, and each resumes on the next attempt. `tests/declining.rs` checks that a declined
+  link stays open until the sender has the answer (Firefox loses an answer whose stream goes
+  away right after it).
   `core/beam-ffi/tests/pairing.rs` pairs two engines (names, keys, matching verification
   codes, single-use codes), checks that forged codes fail while the host keeps waiting and
   that an unreachable address doesn't stop pairing, then sends a file using only what
