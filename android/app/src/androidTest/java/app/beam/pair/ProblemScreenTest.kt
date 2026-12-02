@@ -40,7 +40,7 @@ class ProblemScreenTest {
     @Test
     fun aComputerOutOfReachGetsAdvice() {
         show(PairProblem.UNREACHABLE)
-        compose.onNodeWithText("Can't reach your computer").assertExists()
+        compose.onNodeWithText("Can't reach the other device").assertExists()
         compose.onNodeWithText("Turn off any VPN on this phone.", substring = true).assertExists()
         compose.onNodeWithText("Scan again").performClick()
         assertEquals(listOf("action"), pressed)
