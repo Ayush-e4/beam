@@ -38,6 +38,27 @@
     <string name="home_problem_unexpected">Something went wrong while starting Beam.</string>
     <string name="home_retry">Try again</string>
 
+    <!-- Welcome: the first-run screens. -->
+    <string name="welcome_step">%1$d / %2$d</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_later">Later</string>
+    <string name="welcome_not_now">Not now</string>
+    <string name="welcome_other_device">Your computer</string>
+    <string name="welcome_linked_note">Linked</string>
+    <string name="welcome_beam">A beam between this phone and your computer.</string>
+    <string name="welcome_what_eyebrow">Welcome to Beam</string>
+    <string name="welcome_what_headline">One beam between your devices.</string>
+    <string name="welcome_what_body">Send files and what you copy between this phone and your computer or other phones. No cables, no cloud, no account.</string>
+    <string name="welcome_private_eyebrow">Private by design</string>
+    <string name="welcome_private_headline">Straight across your Wi-Fi.</string>
+    <string name="welcome_private_body">Everything goes from one device to the other, end-to-end encrypted. Beam keeps no copy.</string>
+    <string name="welcome_local_network">Android asks before apps use your local network. Allow it so Beam can find your devices on this Wi-Fi and receive from them.</string>
+    <string name="welcome_allow_local_network">Allow on this Wi-Fi</string>
+    <string name="welcome_pair_eyebrow">Pair once</string>
+    <string name="welcome_pair_headline">Then it just opens.</string>
+    <string name="welcome_pair_body">Open Beam in your computer\'s browser, or on another phone, and scan the code it shows. After that, the beam opens by itself whenever both are on the same Wi-Fi.</string>
+
     <!-- Pairing: shared -->
     <string name="pair_title">Pair a device</string>
     <string name="pair_step">%1$d / %2$d</string>
@@ -167,15 +188,24 @@
     <string name="choose_cancel">Cancel</string>
 
     <!-- Home: what keeps this phone off the local network. -->
-    <string name="presence_denied_title">Beam can\'t use this Wi-Fi</string>
+    <string name="presence_denied_title">Let Beam use this Wi-Fi</string>
     <string name="presence_denied_body">Allow Beam on your local network, so your phones nearby can find this one and send to it.</string>
     <string name="presence_listen_title">Other phones can\'t send to this one</string>
     <string name="presence_listen_body">Beam couldn\'t start receiving on this network. Try again, or reconnect to Wi-Fi.</string>
     <string name="presence_discover_title">Beam can\'t look for your phones</string>
     <string name="presence_discover_body">Finding your phones on this Wi-Fi stopped working. Try again, or reconnect to Wi-Fi.</string>
-    <string name="presence_allow">Allow</string>
-    <string name="presence_settings">Open settings</string>
     <string name="presence_retry">Try again</string>
+
+    <!-- Asking for permissions where they are needed. -->
+    <string name="permission_allow">Allow</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="permission_not_now">Not now</string>
+    <string name="permission_blocked">Android won\'t ask again. In Beam\'s settings, open Permissions to allow it.</string>
+    <string name="notify_title">Know when files arrive</string>
+    <string name="notify_reason">When Beam is closed, it asks in a notification before saving files a device sends you, and shows how transfers are going.</string>
+    <string name="nearby_wifi_title">Allow nearby Wi-Fi devices</string>
+    <string name="nearby_wifi_reason">To open its own hotspot, Beam needs Android\'s nearby Wi-Fi devices permission. It never uses it to find your location.</string>
+    <string name="nearby_wifi_reason_location">To open its own hotspot on this version of Android, Beam needs precise location. It only uses it to open the hotspot.</string>
 
     <!-- Transfers: under way, and the history. -->
     <string name="home_transfers">Transfers</string>

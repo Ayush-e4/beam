@@ -9,8 +9,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
-import { chromium } from 'playwright-core';
-
+import { launchBrowser } from './browser.mjs';
 import { check, openPage } from './harness.mjs';
 
 const [pkgDir, adb, signaling] = process.argv.slice(2);
@@ -34,7 +33,7 @@ function phoneLog() {
 }
 
 await new Promise((resolve) => spawn(adb, ['logcat', '-c'], { stdio: 'inherit' }).on('exit', resolve));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 const log = phoneLog();
 try {
   const page = await openPage(browser, pkgDir);

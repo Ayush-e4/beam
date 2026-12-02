@@ -11,11 +11,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { chromium } from 'playwright-core';
-
+import { launchBrowser, newContext } from '../../core/beam-web/e2e/browser.mjs';
 import { check, offered, startPeer } from '../../core/beam-web/e2e/harness.mjs';
 
 import { serve } from './serve.mjs';
+import { needsWebTransport } from './webtransport.mjs';
 
 const [dist, peerBin, signaling] = process.argv.slice(2);
 const STEP_MS = 30_000;
@@ -48,7 +48,7 @@ async function pair(page, peer) {
 
 const dir = await mkdtemp(path.join(tmpdir(), 'beam-app-files-'));
 const server = await serve(path.resolve(dist));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
     const accepted = randomBytes(5 * MIB);
     const fromPhone = randomBytes(2 * MIB);
@@ -64,8 +64,7 @@ try {
     const toSend = path.join(dir, 'from-phone.bin');
     await writeFile(toSend, fromPhone);
 
-    const context = await browser.newContext({ acceptDownloads: true });
-    await context.grantPermissions(['local-network-access']);
+    const context = await newContext(browser, { acceptDownloads: true });
     // No pickers, so saving takes the download path every browser has.
     await context.addInitScript(() => {
         delete window.showSaveFilePicker;
@@ -74,6 +73,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => console.error('page error:', error));
     await page.goto(server.url);
+    await needsWebTransport(page);
     const code = page.locator('svg[data-invite]');
     await code.waitFor({ timeout: STEP_MS });
     const invite = await code.getAttribute('data-invite');

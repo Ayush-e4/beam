@@ -5,13 +5,12 @@
 // with Noise IK and clipboard items cross both ways.
 // Usage (tools/web-engine-test.sh runs it):
 //   node meeting.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <browser_meeting_peer> <ws://signaling>
-import { chromium } from 'playwright-core';
-
+import { launchBrowser } from './browser.mjs';
 import { check, openPage, startPeer } from './harness.mjs';
 
 const [pkgDir, peerBin, signaling] = process.argv.slice(2);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
   const page = await openPage(browser, pkgDir);
   const browserKey = await page.evaluate(() => {

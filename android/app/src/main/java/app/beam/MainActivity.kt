@@ -28,16 +28,19 @@ import app.beam.core.app.destinations
 import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
+import app.beam.onboarding.FirstRun
+import app.beam.onboarding.WelcomeExit
+import app.beam.onboarding.WelcomeRoute
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.transfers.TransfersRoute
-import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
 import app.beam.ui.OfferPrompt
 import app.beam.ui.PresenceCard
 import app.beam.ui.askOnScreenWhileStarted
 import app.beam.ui.meetNewlyTrustedBrowser
 import app.beam.ui.meetTrustedBrowsersWhileStarted
+import app.beam.ui.permissions.NotifyCard
 import app.beam.ui.rememberPresenceFix
 import app.beam.ui.rememberRemoveDevice
 import app.beam.ui.rememberSendFiles
@@ -49,7 +52,10 @@ import app.beam.ui.waitingOffers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Single activity hosting the Compose UI: home, with pairing and transfers over it. */
+/**
+ * Single activity hosting the Compose UI: the welcome screens on first run, then home, with
+ * pairing and transfers over it.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +63,7 @@ class MainActivity : ComponentActivity() {
         val beam = Beam.get(this)
         val links = ClipLinks.get(this)
         val phone = phoneName(this)
+        val firstRun = FirstRun.get(this)
         meetTrustedBrowsersWhileStarted(beam)
         askOnScreenWhileStarted()
         setContent {
@@ -66,6 +73,7 @@ class MainActivity : ComponentActivity() {
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             var transfersOpen by rememberSaveable { mutableStateOf(false) }
             var clipboardOpen by rememberSaveable { mutableStateOf(false) }
+            var welcomed by rememberSaveable { mutableStateOf(firstRun.seen) }
             val transfers by remember { Transfers.get(this).registry.transfers }
                 .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
@@ -80,12 +88,20 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(emptySet())
             val (fix, onFix) = rememberPresenceFix(problems) { parts?.presence?.retry() }
             val answering = rememberCoroutineScope()
-            AskToNotifyOnceLinked(linked.isNotEmpty())
             BeamTheme {
                 Box(
                     Modifier.fillMaxSize().background(BeamTheme.colors.paper).safeDrawingPadding()
                 ) {
-                    if (transfersOpen) {
+                    if (!welcomed) {
+                        WelcomeRoute(phone, onDone = { exit ->
+                            firstRun.markSeen()
+                            welcomed = true
+                            if (exit == WelcomeExit.PAIR) {
+                                pairing.begin()
+                                pairingOpen = true
+                            }
+                        })
+                    } else if (transfersOpen) {
                         TransfersRoute(onBack = { transfersOpen = false })
                     } else if (clipboardOpen) {
                         ClipboardRoute(onBack = { clipboardOpen = false })
@@ -115,6 +131,7 @@ class MainActivity : ComponentActivity() {
                             onRemove = removeDevice,
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
+                                NotifyCard(destinations.isNotEmpty(), Modifier.padding(top = 24.dp))
                             },
                             clipboard = {
                                 ClipboardEntry(

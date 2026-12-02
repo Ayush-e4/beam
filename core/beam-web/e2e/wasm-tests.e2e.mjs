@@ -2,10 +2,11 @@
 // tests (some need a dedicated worker, for OPFS) and this script opens its page and reports
 // what it prints. Usage (tools/web-engine-test.sh runs it):
 //   node wasm-tests.e2e.mjs <test .wasm built for wasm32-unknown-unknown>
-// CHROMIUM_PATH picks a local Chromium instead of the one Playwright installed.
+// BEAM_BROWSER picks chromium (the default), firefox or webkit; see browser.mjs.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { chromium } from 'playwright-core';
+
+import { launchBrowser } from './browser.mjs';
 
 const [wasm] = process.argv.slice(2);
 const ADDRESS = '127.0.0.1:18765';
@@ -38,7 +39,7 @@ const { runner, ready } = startRunner();
 let browser;
 try {
   await ready;
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  browser = await launchBrowser();
   const page = await browser.newPage();
   page.on('pageerror', (error) => console.error(`page error: ${error.message}`));
   await page.goto(`http://${ADDRESS}/`);
