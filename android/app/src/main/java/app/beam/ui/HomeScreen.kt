@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import app.beam.core.app.StartupProblem
 import app.beam.core.versionInfo
 import app.beam.ui.components.BeamButton
 import app.beam.ui.components.BeamButtonKind
+import app.beam.ui.components.BeamIcons
 import app.beam.ui.components.BeamState
 import app.beam.ui.components.BeamStrip
 import app.beam.ui.components.BeamTextButton
@@ -46,7 +49,7 @@ import app.beam.ui.theme.BeamTheme
  * picks files for one that is reachable, [onRemove] removes one the person confirmed;
  * [presence] says what keeps this phone off the local network; [clipboard] leads to the
  * clipboard; [hotspot] offers this phone's hotspot. [running] counts transfers under way;
- * [onTransfers] opens them and the history.
+ * [onTransfers] opens them and the history, [onSettings] the settings.
  */
 @Composable
 fun HomeScreen(
@@ -65,6 +68,7 @@ fun HomeScreen(
     clipboard: @Composable () -> Unit = {},
     running: Int = 0,
     onTransfers: () -> Unit = {},
+    onSettings: () -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
 ) {
     val copy = homeCopy(linked.firstOrNull(), searchingFor)
@@ -86,6 +90,13 @@ fun HomeScreen(
                 },
                 onClick = onTransfers
             )
+            IconButton(onClick = onSettings) {
+                Icon(
+                    BeamIcons.Settings,
+                    stringResource(R.string.home_settings),
+                    Modifier.size(22.dp)
+                )
+            }
         }
         BeamStrip(
             state = copy.state,

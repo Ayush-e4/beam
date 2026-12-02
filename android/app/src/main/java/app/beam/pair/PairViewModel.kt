@@ -21,7 +21,7 @@ class PairViewModel(application: Application) : AndroidViewModel(application) {
                 parts.phonePairing()
             )
         },
-        phoneName = phoneName(application),
+        phoneName = { phoneName(application) },
         available = Signaling.available
     )
 
