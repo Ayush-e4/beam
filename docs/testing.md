@@ -42,6 +42,12 @@ pair even knowing the address, and the peer never reports a pairing. The receive
 tests below pair the same way. Locally,
 `CHROMIUM_PATH` can point at any Chromium; `wasm-bindgen-cli` must match `core/Cargo.lock`.
 
+Every browser test here and in `web/e2e` (and the phone scripts) runs in the browser
+`BEAM_BROWSER` names: `chromium` (the default), `firefox` or `webkit`, after
+`npx playwright-core install firefox webkit` (`core/beam-web/e2e/browser.mjs`). Playwright's
+WebKit has no WebTransport, so there only the browser-only Rust tests can pass; the web app
+tests check that it says the browser can't open a beam, then stop.
+
 It then runs `e2e/receive.e2e.mjs`: the peer sends a folder (a 24 MiB incompressible file, a
 compressible one, an empty one, a nested one) and a loose file to the engine in a dedicated
 worker (`e2e/worker.mjs`, a stand-in for the web app's). Every file must come back from OPFS

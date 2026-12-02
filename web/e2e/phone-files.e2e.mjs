@@ -12,11 +12,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 
-import { chromium } from 'playwright-core';
-
+import { launchBrowser, newContext } from '../../core/beam-web/e2e/browser.mjs';
 import { check } from '../../core/beam-web/e2e/harness.mjs';
 
 import { serve } from './serve.mjs';
+import { needsWebTransport } from './webtransport.mjs';
 
 const [dist, adb, signaling] = process.argv.slice(2);
 const RUNNER = 'app.beam.core.test/androidx.test.runner.AndroidJUnitRunner';
@@ -46,7 +46,7 @@ function phoneLog() {
 await new Promise((resolve) => spawn(adb, ['logcat', '-c']).on('exit', resolve));
 const dir = await mkdtemp(path.join(tmpdir(), 'beam-phone-files-'));
 const server = await serve(path.resolve(dist));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 const log = phoneLog();
 try {
     const toPhone = randomBytes(8 * MIB);
@@ -57,8 +57,7 @@ try {
     await writeFile(picks.accepted, toPhone);
     await writeFile(picks.declined, 'not wanted');
 
-    const context = await browser.newContext({ acceptDownloads: true });
-    await context.grantPermissions(['local-network-access']);
+    const context = await newContext(browser, { acceptDownloads: true });
     await context.addInitScript(() => {
         delete window.showSaveFilePicker; // save as a download, which the test can read
         delete window.showDirectoryPicker;
@@ -66,6 +65,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => console.error('page error:', error));
     await page.goto(server.url);
+    await needsWebTransport(page);
     const shown = page.locator('svg[data-invite]');
     await shown.waitFor({ timeout: STEP_MS });
     const code = await shown.getAttribute('data-invite');
