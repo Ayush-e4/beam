@@ -50,7 +50,8 @@ class PairFlow(
     private val scope: CoroutineScope,
     /** Waits for Beam to start; throws if it couldn't. */
     private val linker: suspend () -> DeviceLinker,
-    private val phoneName: String,
+    /** The name this phone introduces itself by, read at each attempt (it can be renamed). */
+    private val phoneName: () -> String,
     /** False when this build has no pairing service. */
     private val available: Boolean,
     private val connectTimeoutMs: Long = CONNECT_TIMEOUT_MS,
@@ -112,7 +113,7 @@ class PairFlow(
         val started = linked().start(code)
         pending = started
         val device = try {
-            withTimeout(connectTimeoutMs) { started.connect(phoneName) }
+            withTimeout(connectTimeoutMs) { started.connect(phoneName()) }
         } catch (e: TimeoutCancellationException) {
             throw PairFailure(PairProblem.UNREACHABLE, e)
         } catch (e: CancellationException) {
@@ -128,7 +129,7 @@ class PairFlow(
         pending = shown
         current.value = PairStep.Showing(shown.code)
         val device = try {
-            shown.connect(phoneName)
+            shown.connect(phoneName())
         } catch (e: CancellationException) {
             shown.close() // stopped while showing: withdraw the code
             throw e

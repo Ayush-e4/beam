@@ -21,13 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.beam.core.app.Beam
+import app.beam.core.app.PhoneNames
 import app.beam.core.app.StartupState
 import app.beam.core.app.destinations
-import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
+import app.beam.settings.SettingsRoute
 import app.beam.transfers.TransfersRoute
 import app.beam.ui.AskToNotifyOnceLinked
 import app.beam.ui.HomeScreen
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val beam = Beam.get(this)
         val links = ClipLinks.get(this)
-        val phone = phoneName(this)
+        val phoneNames = PhoneNames.get(this)
         meetTrustedBrowsersWhileStarted(beam)
         askOnScreenWhileStarted()
         setContent {
@@ -63,6 +64,8 @@ class MainActivity : ComponentActivity() {
             val pairing: PairViewModel = viewModel()
             var pairingOpen by rememberSaveable { mutableStateOf(false) }
             var transfersOpen by rememberSaveable { mutableStateOf(false) }
+            var settingsOpen by rememberSaveable { mutableStateOf(false) }
+            val phone by phoneNames.name.collectAsStateWithLifecycle()
             val transfers by remember { Transfers.get(this).registry.transfers }
                 .collectAsStateWithLifecycle()
             val names = remember(linked) { linked.map { it.name } }
@@ -84,6 +87,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (transfersOpen) {
                         TransfersRoute(onBack = { transfersOpen = false })
+                    } else if (settingsOpen) {
+                        SettingsRoute(onBack = { settingsOpen = false })
                     } else if (pairingOpen) {
                         PairScreen(
                             flow = pairing.flow,
@@ -112,7 +117,8 @@ class MainActivity : ComponentActivity() {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
                             },
                             running = transfers.count { it.isRunning },
-                            onTransfers = { transfersOpen = true }
+                            onTransfers = { transfersOpen = true },
+                            onSettings = { settingsOpen = true }
                         )
                     }
                     offers.firstOrNull()?.let { offer ->
