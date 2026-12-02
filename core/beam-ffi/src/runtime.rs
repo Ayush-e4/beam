@@ -61,10 +61,13 @@ const STOP_GRACE: Duration = Duration::from_secs(2);
 pub(crate) struct Stop(oneshot::Receiver<()>);
 
 impl Stop {
-    /// Resolves once stopping is asked for.
+    /// Resolves once stopping is asked for. The asking side going away without asking is not
+    /// a request: that happens when the caller is cancelled but not by the person, and then
+    /// the work is aborted instead and must not tell the other device it was cancelled.
     pub(crate) async fn requested(self) {
-        // An error means the asking side is gone, which asks just the same.
-        let _ = self.0.await;
+        if self.0.await.is_err() {
+            std::future::pending::<()>().await;
+        }
     }
 }
 
@@ -149,4 +152,31 @@ where
             detail: format!("file task failed: {error}"),
         })?
         .map_err(BeamError::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use tokio::sync::oneshot;
+    use tokio::time::timeout;
+
+    use super::Stop;
+
+    #[tokio::test]
+    async fn a_stop_is_requested_only_when_asked() {
+        let (ask, requested) = oneshot::channel();
+        ask.send(()).unwrap();
+        assert!(
+            timeout(Duration::from_secs(1), Stop(requested).requested())
+                .await
+                .is_ok()
+        );
+
+        // Cancelled but not by the person: the asking side is dropped without asking.
+        let (ask, requested) = oneshot::channel::<()>();
+        drop(ask);
+        let waited = timeout(Duration::from_millis(100), Stop(requested).requested()).await;
+        assert!(waited.is_err(), "a dropped asker must not count as a stop");
+    }
 }
