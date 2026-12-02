@@ -26,6 +26,7 @@ import app.beam.core.app.destinations
 import app.beam.core.app.phoneName
 import app.beam.core.clipboard.ClipLinks
 import app.beam.core.transfers.Transfers
+import app.beam.hotspot.HotspotSection
 import app.beam.pair.PairScreen
 import app.beam.pair.PairViewModel
 import app.beam.transfers.TransfersRoute
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
                             presence = {
                                 PresenceCard(problems, fix, onFix, Modifier.padding(top = 24.dp))
                             },
+                            hotspot = { HotspotSection(Modifier.padding(top = 24.dp)) },
                             running = transfers.count { it.isRunning },
                             onTransfers = { transfersOpen = true }
                         )

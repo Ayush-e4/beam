@@ -204,4 +204,27 @@
     <string name="outcome_interrupted">Interrupted</string>
     <string name="outcome_interrupted_send">Interrupted · continues when the device is nearby</string>
     <string name="outcome_not_delivered">Not delivered</string>
+
+    <!-- Home: the phone's hotspot, for devices that share no Wi-Fi. -->
+    <string name="hotspot_title">No shared Wi-Fi?</string>
+    <string name="hotspot_body">Open a private Wi-Fi network on this phone and let the other device join it. It shares no internet and uses no mobile data.</string>
+    <string name="hotspot_open">Use this phone\'s hotspot</string>
+    <string name="hotspot_opening">Opening the hotspot…</string>
+    <string name="hotspot_on_title">Hotspot on</string>
+    <string name="hotspot_on_body">On the other device, scan this code with the camera to join, or join the network below. Then open Beam on it.</string>
+    <string name="hotspot_qr">Wi-Fi code for joining %s</string>
+    <string name="hotspot_network">Network</string>
+    <string name="hotspot_password">Password</string>
+    <string name="hotspot_no_password">None</string>
+    <string name="hotspot_on_note">It stays on while files move, and turns off by itself after 10 minutes without a transfer.</string>
+    <string name="hotspot_close">Turn off the hotspot</string>
+    <string name="hotspot_closed_idle">The hotspot turned off after 10 minutes without a transfer. Open it again whenever you need it.</string>
+    <string name="hotspot_closed_by_android">Android turned the hotspot off, maybe for another hotspot or a Wi-Fi change. Open it again whenever you need it.</string>
+    <string name="hotspot_failed_title">The hotspot didn\'t open</string>
+    <string name="hotspot_problem_permission">Beam needs your permission to use nearby Wi-Fi before it can open a hotspot.</string>
+    <string name="hotspot_problem_location">Turn on location first: this version of Android asks for it before an app opens a hotspot.</string>
+    <string name="hotspot_problem_channel">No Wi-Fi channel is free for it right now. Try again in a moment.</string>
+    <string name="hotspot_problem_busy">Something else is using the phone\'s Wi-Fi, often its own hotspot. Turn that off, then try again.</string>
+    <string name="hotspot_problem_not_allowed">This phone\'s settings don\'t allow apps to open a hotspot, perhaps because of a work profile.</string>
+    <string name="hotspot_problem_failed">Android couldn\'t open it. Try again in a moment.</string>
 </resources>
