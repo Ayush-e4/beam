@@ -118,16 +118,8 @@ try {
 
         await page.getByRole('button', { name: /^Receive 1 item/ }).click({ timeout: STEP_MS });
         await peer.line('SENT Delivered', STEP_MS);
-        const save = page.getByRole('button', { name: /^Save/ });
+        const save = page.getByRole('button', { name: 'Save from-phone.bin' });
         await save.waitFor({ timeout: STEP_MS });
-        const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
-        const got = await readFile(await download.path());
-        check(
-            download.suggestedFilename() === 'from-phone.bin' && sha256(got) === sha256(fromPhone),
-            'a file from the phone is received and saved intact',
-        );
-        await page.getByText(/^Received · .* · saved$/).waitFor({ timeout: STEP_MS });
-        check(true, 'the app shows it saved');
 
         await page.evaluate(() => (window.location.hash = '#/clipboard'));
         await page.getByRole('textbox', { name: 'Send to Desk phone' }).fill('still linked');
@@ -136,9 +128,41 @@ try {
             (await peer.line('CLIP ', STEP_MS)) === 'text=still linked',
             'the clipboard still works',
         );
-        await page.close();
+
+        // A reload ends the link; the received file waits in OPFS, not copied anywhere else.
+        await page.reload();
         await peer.line('ENDED ', 60_000);
         check((await peer.exited) === 0, 'the phone engine exited cleanly');
+        await page.evaluate(() => (window.location.hash = '#/files'));
+        await save.waitFor({ timeout: STEP_MS });
+        const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+        const got = await readFile(await download.path());
+        check(
+            download.suggestedFilename() === 'from-phone.bin' && sha256(got) === sha256(fromPhone),
+            'a file from the phone comes back after a reload and is saved intact',
+        );
+        await page.getByText(/^Received · .* · saved$/).waitFor({ timeout: STEP_MS });
+        check(true, 'the app shows it saved');
+
+        // Saved: after the next reload it is gone from the screen and from OPFS.
+        await page.reload();
+        await page.evaluate(() => (window.location.hash = '#/files'));
+        await page.waitForFunction(
+            async () => {
+                const root = await navigator.storage.getDirectory();
+                const receiving = await root.getDirectoryHandle('beam-receiving');
+                for await (const _ of receiving.keys()) {
+                    return false;
+                }
+                return true;
+            },
+            undefined,
+            { timeout: STEP_MS },
+        );
+        check(
+            (await save.count()) === 0,
+            'a saved file is not brought back, and leaves the browser’s storage',
+        );
     } finally {
         socket?.close();
         peer.kill();

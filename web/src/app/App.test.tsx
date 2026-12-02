@@ -12,6 +12,7 @@ const actions: AppActions = {
   sendFiles: vi.fn(() => Promise.resolve()),
   cancelTransfer: vi.fn(),
   saveTransfer: vi.fn(() => Promise.resolve()),
+  dismissTransfer: vi.fn(),
   acceptOffer: vi.fn(),
   declineOffer: vi.fn(),
 };

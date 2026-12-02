@@ -89,6 +89,16 @@ export class FileActions {
     });
   };
 
+  /** Lets transfer `id`'s received files go without saving them. */
+  readonly dismissTransfer = (id: string): void => {
+    this.deps.worker.send({ type: 'forgetTransfer', id });
+    const snapshot = this.deps.snapshot();
+    this.deps.update({
+      ...snapshot,
+      transfers: snapshot.transfers.filter((each) => each.id !== id),
+    });
+  };
+
   /** The worker handed over the files `readTransfer` asked for. */
   received(id: string, files: ReceivedFile[] | null): void {
     this.reading.get(id)?.(files);

@@ -108,6 +108,16 @@ describe('EngineClient files', () => {
     expect(sent.at(-1)).toEqual({ type: 'forgetTransfer', id: 'in-1' });
   });
 
+  it('dismisses received files: they leave storage and the list', () => {
+    const { client, sent, emit } = setUp();
+    emit({ type: 'transfer', transfer: landed });
+
+    client.actions.dismissTransfer('in-1');
+
+    expect(sent.at(-1)).toEqual({ type: 'forgetTransfer', id: 'in-1' });
+    expect(client.getSnapshot().transfers).toEqual([]);
+  });
+
   it('asks the worker to cancel a transfer', () => {
     const { client, sent } = setUp();
     client.actions.cancelTransfer('out-1');

@@ -190,7 +190,9 @@ must suggest the phone's own name, trust it under the name typed in, and still k
 reload. It then moves files both ways through the Files screen with `browser_files_peer`
 (`web/e2e/files.e2e.mjs`): one the phone accepts, one it declines, and a big one the person
 cancels part way, which the phone must see as cancelled (`BEAM_PEER_CANCEL=1` makes the peer
-receive that one slowly). In development, `/?preview` shows every screen and state with sample
+receive that one slowly). A file from the phone must come back after a reload, from OPFS,
+and save intact; once saved, the next reload must neither show it nor leave it in OPFS. In
+development, `/?preview` shows every screen and state with sample
 data instead.
 
 ### Website (Next.js)

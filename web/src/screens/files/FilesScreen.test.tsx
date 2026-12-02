@@ -35,6 +35,7 @@ function renderScreen(props: Partial<FilesScreenProps> = {}) {
     onSendFiles: vi.fn(() => Promise.resolve()),
     onCancel: vi.fn(),
     onSave: vi.fn(() => Promise.resolve()),
+    onDismiss: vi.fn(),
   };
   render(
     <FilesScreen
@@ -77,6 +78,16 @@ describe('FilesScreen', () => {
     });
 
     expect(onSave).toHaveBeenCalledWith('landed');
+  });
+
+  it('lets received files go without saving them', () => {
+    const { onDismiss, onSave } = renderScreen();
+    const list = screen.getByRole('region', { name: 'Landed' });
+
+    fireEvent.click(within(list).getByRole('button', { name: 'Dismiss IMG_2231.jpg' }));
+
+    expect(onDismiss).toHaveBeenCalledWith('landed');
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('says so when saving fails', async () => {
