@@ -106,7 +106,10 @@ class ClipboardOnDeviceTest {
     /** Runs a shell command as the test's shell user and waits for it to finish. */
     private fun shell(command: String) {
         instrumentation.uiAutomation.executeShellCommand(command).use { output ->
-            ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+            ParcelFileDescriptor.AutoCloseInputStream(output).use { input ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (input.read(buffer) >= 0) continue // drain until the command finishes
+            }
         }
     }
 
