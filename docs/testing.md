@@ -42,6 +42,12 @@ pair even knowing the address, and the peer never reports a pairing. The receive
 tests below pair the same way. Locally,
 `CHROMIUM_PATH` can point at any Chromium; `wasm-bindgen-cli` must match `core/Cargo.lock`.
 
+Every browser test here and in `web/e2e` (and the phone scripts) runs in the browser
+`BEAM_BROWSER` names: `chromium` (the default), `firefox` or `webkit`, after
+`npx playwright-core install firefox webkit` (`core/beam-web/e2e/browser.mjs`). Playwright's
+WebKit has no WebTransport, so there only the browser-only Rust tests can pass; the web app
+tests check that it says the browser can't open a beam, then stop.
+
 It then runs `e2e/receive.e2e.mjs`: the peer sends a folder (a 24 MiB incompressible file, a
 compressible one, an empty one, a nested one) and a loose file to the engine in a dedicated
 worker (`e2e/worker.mjs`, a stand-in for the web app's). Every file must come back from OPFS
@@ -140,7 +146,9 @@ prints how long the 8 MiB took. The phone's screen must be on and unlocked.
   as the app drives it: progress on both sides, declining, a device with another key, and a
   repeated offer for a saved transfer. `tests/cancelling.rs` stops transfers part way: the
   person cancelling tells the other device, while Android stopping a send or receive just drops
-  the link, and each resumes on the next attempt.
+  the link, and each resumes on the next attempt. `tests/declining.rs` checks that a declined
+  link stays open until the sender has the answer (Firefox loses an answer whose stream goes
+  away right after it).
   `core/beam-ffi/tests/pairing.rs` pairs two engines (names, keys, matching verification
   codes, single-use codes), checks that forged codes fail while the host keeps waiting and
   that an unreachable address doesn't stop pairing, then sends a file using only what
@@ -233,6 +241,28 @@ Automated, using an Android emulator (or a real device over adb) and headless br
 | Samsung Galaxy S21 FE (adb) | Android app; scripted installs and tests over USB              |
 | Mac                         | Laptop side: browsers (Chrome, Safari, Firefox), desktop later |
 | iPad (Wi-Fi only)           | Real Safari/iPadOS web app; hotspot and internet path testing  |
+
+## Release checklist (by hand)
+
+The scripts cover one phone and Playwright's browsers. Its WebKit has no WebTransport, so no
+script tests Safari. Before a release, check these by hand on release builds and write down
+the devices and versions used:
+
+- [ ] **Phone ↔ phone on three Android brands** (M2 exit), for example Samsung, Pixel and
+      Xiaomi or OnePlus: pair, send a folder each way, decline one offer.
+- [ ] **Phone ↔ browser on real desktop Chrome, Edge, Firefox and Safari** (M3 exit): pair,
+      send and receive a file, decline one, clipboard both ways. Safari needs macOS 26.4 or
+      later. On older Safari the app must say "This browser can't open a beam".
+- [ ] **iPad** (Safari, iPadOS 26.4 or later): the same as desktop, plus saving a received
+      file to Files.
+- [ ] **Pairing by camera**: the phone scans the web app's QR code (not a typed code), in
+      dim light too, and both sides show the same verification code.
+- [ ] **Remove a device** on each side: it can no longer send, and pairing it again works.
+- [ ] **Hotspot path**: the devices share no Wi-Fi, so the phone opens its hotspot and the
+      other device joins it. A transfer completes. `tools/mac-peer-test.sh --hotspot` covers
+      phone ↔ Mac CLI only.
+- [ ] **Offers while the app is off screen**: with Beam in the background and with the screen
+      locked, an offer shows a notification, and accepting it completes the transfer.
 
 ## Network conditions
 

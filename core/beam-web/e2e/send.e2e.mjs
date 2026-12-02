@@ -3,13 +3,13 @@
 // phone saves them intact. Also checks a declined offer and a file changed after picking.
 // Usage (tools/web-engine-test.sh runs it):
 //   node send.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <webtransport_peer binary>
-// CHROMIUM_PATH picks a local Chromium instead of the one Playwright installed.
+// BEAM_BROWSER picks chromium (the default), firefox or webkit; see browser.mjs.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
 
+import { launchBrowser } from './browser.mjs';
 import { check, offered, openPage, paired, startPeer, startWorker } from './harness.mjs';
 
 const [pkgDir, peerBin] = process.argv.slice(2);
@@ -103,7 +103,9 @@ async function changedAfterPicking(page, dir, picked) {
     const sealed = await offered(peer);
     await page.locator('input').setInputFiles(picked.paths);
     const video = picked.paths[0];
-    await writeFile(video, randomBytes(24 * MIB)); // edited after it was picked
+    // Edited after it was picked, and made shorter so every browser can tell: Chromium fails
+    // any read of a changed file, but Firefox reads its new bytes and only misses some.
+    await writeFile(video, randomBytes(20 * MIB));
     await utimes(video, new Date(), new Date(Date.now() + 60_000));
     const result = await page.evaluate(
       (sealed) =>
@@ -120,7 +122,7 @@ async function changedAfterPicking(page, dir, picked) {
 }
 
 const dir = await mkdtemp(path.join(tmpdir(), 'beam-send-'));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
   const picked = await makeFiles(dir);
   const page = await openPage(browser, pkgDir);

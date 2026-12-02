@@ -4,13 +4,13 @@
 // the first stream still works afterwards.
 // Usage (tools/web-engine-test.sh runs it):
 //   node streams.e2e.mjs <dir with beam_web.js + beam_web_bg.wasm> <webtransport_peer binary>
-// CHROMIUM_PATH picks a local Chromium instead of the one Playwright installed.
+// BEAM_BROWSER picks chromium (the default), firefox or webkit; see browser.mjs.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
 
+import { launchBrowser } from './browser.mjs';
 import { check, offered, openPage, paired, startPeer, startWorker } from './harness.mjs';
 
 const [pkgDir, peerBin] = process.argv.slice(2);
@@ -20,7 +20,7 @@ const CLIPBOARD_FRAME = 0x08;
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const dir = await mkdtemp(path.join(tmpdir(), 'beam-streams-'));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launchBrowser();
 try {
   const fromBrowser = randomBytes(6 * MIB);
   const fromPhone = randomBytes(4 * MIB);

@@ -2,6 +2,7 @@ package app.beam.core.clipboard
 
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.StringRes
 import app.beam.core.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,18 +22,20 @@ internal object ClipSending {
         scope.launch {
             val result = ClipLinks.get(app).send(read)
             withContext(Dispatchers.Main) {
-                Toast.makeText(app, message(result), Toast.LENGTH_SHORT).show()
+                Toast.makeText(app, result.message(), Toast.LENGTH_SHORT).show()
             }
         }
     }
+}
 
-    fun message(result: SendResult): Int = when (result) {
-        SendResult.SENT -> R.string.beam_clip_sent
-        SendResult.ALREADY_THERE -> R.string.beam_clip_already_there
-        SendResult.NOBODY_LINKED -> R.string.beam_clip_nobody
-        SendResult.NOTHING_COPIED -> R.string.beam_clip_nothing
-        SendResult.TOO_LARGE -> R.string.beam_clip_too_large
-        SendResult.UNSUPPORTED -> R.string.beam_clip_unsupported
-        SendResult.FAILED -> R.string.beam_clip_failed
-    }
+/** What to tell people about how sending the clipboard went, as a string resource. */
+@StringRes
+fun SendResult.message(): Int = when (this) {
+    SendResult.SENT -> R.string.beam_clip_sent
+    SendResult.ALREADY_THERE -> R.string.beam_clip_already_there
+    SendResult.NOBODY_LINKED -> R.string.beam_clip_nobody
+    SendResult.NOTHING_COPIED -> R.string.beam_clip_nothing
+    SendResult.TOO_LARGE -> R.string.beam_clip_too_large
+    SendResult.UNSUPPORTED -> R.string.beam_clip_unsupported
+    SendResult.FAILED -> R.string.beam_clip_failed
 }
