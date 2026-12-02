@@ -350,7 +350,10 @@ compressed formats (JPEG, MP4, ZIP, etc.) are skipped.
    arrives until the peer hangs up, so a peer busy writing still reads it; either way the peer
    ends the transfer as cancelled, not as a network failure. The receiver keeps its part, so a
    later `OFFER` of the same transfer still resumes. A dropped connection just ends; both sides
-   reconnect and the receiver answers the repeated `OFFER` with `RESUME`.
+   reconnect and the receiver answers the repeated `OFFER` with `RESUME`. Only the person
+   stopping a transfer counts here: when the system stops the app (Android's time limit for
+   background work, the app process ending), the connection just drops, so the other side keeps
+   the transfer and tries again.
 5. If the link drops after the receiver published but before the sender saw `done`, the sender
    offers again. The receiver, which remembers finished transfer IDs, answers `RESUME` listing
    every chunk, then `done`; nothing is sent twice and no duplicate files appear.

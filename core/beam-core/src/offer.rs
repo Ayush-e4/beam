@@ -51,7 +51,14 @@ pub fn encode_offer(manifest: &Manifest, stream_id: u32) -> Result<Vec<Frame>> {
         .collect()
 }
 
-fn encode_manifest(manifest: &Manifest) -> Result<Vec<u8>> {
+/// Encodes `manifest` on its own, as `OFFER` frames carry it: for keeping it, such as a
+/// received transfer's across a page reload.
+///
+/// # Errors
+///
+/// Returns [`BeamError::Malformed`] if a MIME type is too long or the encoding exceeds
+/// [`MAX_OFFER_LEN`].
+pub fn encode_manifest(manifest: &Manifest) -> Result<Vec<u8>> {
     let mut w = Writer::new();
     w.u8(VERSION)
         .bytes(&manifest.transfer_id().0)
@@ -121,7 +128,12 @@ impl OfferAssembler {
     }
 }
 
-fn decode_manifest(bytes: &[u8]) -> Result<Manifest> {
+/// Decodes a manifest [`encode_manifest`] encoded.
+///
+/// # Errors
+///
+/// Returns [`BeamError::Malformed`] for bytes that aren't a valid manifest.
+pub fn decode_manifest(bytes: &[u8]) -> Result<Manifest> {
     let mut r = Reader::new(bytes);
     if r.u8()? != VERSION {
         return Err(BeamError::Malformed("unsupported manifest version".into()));

@@ -30,6 +30,7 @@ export interface AppActions {
   sendFiles: (files: File[]) => Promise<void>;
   cancelTransfer: (id: string) => void;
   saveTransfer: (id: string) => Promise<void>;
+  dismissTransfer: (id: string) => void;
   acceptOffer: () => void;
   declineOffer: () => void;
 }
@@ -135,6 +136,7 @@ function Screen(props: ScreenProps) {
           onSendFiles={actions.sendFiles}
           onCancel={actions.cancelTransfer}
           onSave={actions.saveTransfer}
+          onDismiss={actions.dismissTransfer}
           {...clockProp}
         />
       );

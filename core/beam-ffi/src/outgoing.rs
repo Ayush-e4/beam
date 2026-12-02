@@ -10,7 +10,7 @@ use tokio::runtime::Handle;
 
 use crate::network::over;
 use crate::progress::{ProgressListener, reporting};
-use crate::runtime::{Stop, run_stoppable};
+use crate::runtime::{ByPerson, Stop, run_stoppable};
 use crate::types::peer_key;
 use crate::{BeamError, DeviceIdentity, SendResult, SessionCipher, TransferSummary};
 
@@ -23,6 +23,8 @@ pub struct OutgoingTransfer {
     summary: TransferSummary,
     /// One attempt at a time; a second call waits for the first to end.
     attempt: Arc<tokio::sync::Mutex<()>>,
+    /// Whether the person is cancelling the current attempt.
+    pub(crate) by_person: ByPerson,
 }
 
 impl std::fmt::Debug for OutgoingTransfer {
@@ -42,6 +44,7 @@ impl OutgoingTransfer {
             sender: Arc::new(Mutex::new(sender)),
             summary,
             attempt: Arc::default(),
+            by_person: ByPerson::default(),
         })
     }
 }
@@ -52,6 +55,13 @@ impl OutgoingTransfer {
     #[must_use]
     pub fn summary(&self) -> TransferSummary {
         self.summary.clone()
+    }
+
+    /// Call just before cancelling a send the person stopped: the receiver then hears it was
+    /// cancelled. Otherwise cancelling the call (as when Android stops the app) just drops the
+    /// connection, and the receiver keeps what arrived for the next attempt.
+    pub fn cancel_by_person(&self) {
+        self.by_person.set();
     }
 
     /// Connects to the device at `host`:`port`, which must prove it owns `peer_public_key`,
@@ -87,7 +97,10 @@ impl OutgoingTransfer {
             let handshake = Handshake::known_initiator(identity.keypair(), cipher.into(), peer)?;
             Ok(tcp::connect_prepared(addr, handshake, over(network)).await?)
         };
-        run_stoppable(&self.handle, |stop| self.sending(connect, progress, stop)).await
+        run_stoppable(&self.handle, &self.by_person, |stop| {
+            self.sending(connect, progress, stop)
+        })
+        .await
     }
 }
 

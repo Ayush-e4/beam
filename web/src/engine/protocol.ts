@@ -47,7 +47,7 @@ export type Command =
   | { type: 'readTransfer'; id: string }
   /** Transfer `id` is saved: it no longer comes back after a reload. Its files stay for now. */
   | { type: 'releaseTransfer'; id: string }
-  /** Transfer `id` is saved: its files leave this browser's storage. */
+  /** Transfer `id` is saved or dismissed: its files leave this browser's storage. */
   | { type: 'forgetTransfer'; id: string };
 
 /** A transfer as the worker reports it; the page adds the timing. */

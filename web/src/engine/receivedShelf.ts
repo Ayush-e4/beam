@@ -1,21 +1,26 @@
 /**
- * Received files waiting to be saved, in the worker. They are here at once, in memory, and
- * copied to a `KeptStore` in the background so they come back after a reload. Storage is only
- * ever a backup: if it fails, the files stay here as before and a warning is logged.
+ * Received files waiting to be saved, in the worker. The files stay in OPFS where they landed;
+ * a `KeptStore` lists each transfer so it comes back after a reload. Storage is only a
+ * backup: if it fails, the files are still here until the page closes, and a warning is logged.
  */
-import { DEFAULT_LIMITS, planKeep, type KeepLimits } from './keepPlan';
+import type { TransferFile } from '../beam/model';
+
 import type { KeptStore, KeptTransfer } from './keptStore';
 import type { EngineEvent, ReceivedFile, TransferUpdate } from './protocol';
 
-/** A received transfer's files, wherever they are. */
+/** A received transfer's files, where they landed. */
 export interface Landed {
   files(): Promise<ReceivedFile[]>;
   /** Deletes the files from where they landed. */
   remove(): Promise<void>;
+  /** What finds the files again after a reload, for `revive`. */
+  keep(): Uint8Array;
 }
 
+/** The transfer `keep` described, found again after a reload. */
+export type Revive = (kept: Uint8Array) => Promise<Landed>;
+
 export interface ShelfOptions {
-  limits?: KeepLimits;
   now?: () => number;
 }
 
@@ -26,14 +31,19 @@ export class ReceivedShelf {
 
   constructor(
     private readonly store: Promise<KeptStore | null>,
+    private readonly revive: Revive,
     private readonly options: ShelfOptions = {},
   ) {}
 
-  /** Transfer `id` landed: its files are here now, and kept for a reload when they fit. */
-  add(id: string, landed: Landed): void {
+  /** Transfer `id` landed with `files`: they can be read at once, and after a reload. */
+  add(id: string, landed: Landed, files: TransferFile[]): void {
     this.here.set(id, landed);
     const at = (this.options.now ?? Date.now)();
-    this.queue(`keep transfer ${id}`, (store) => this.keep(store, { id, at }, landed));
+    this.queue(`keep transfer ${id}`, async (store) => {
+      if (this.here.has(id)) {
+        await store.put({ id, at, files, kept: landed.keep() });
+      }
+    });
   }
 
   /** Transfer `id`'s files, or null if they are no longer here. */
@@ -43,31 +53,37 @@ export class ReceivedShelf {
   }
 
   /**
-   * Transfer `id` is saved: it no longer comes back after a reload, though its files stay here
-   * until `forget` (downloads read them after saving returns).
+   * Transfer `id` is saved, but downloads still read its files until `forget`. If the page
+   * reloads before then, its files are removed rather than brought back.
    */
   release(id: string): void {
-    this.queue(`let transfer ${id} go`, (store) => store.delete(id));
+    this.queue(`let transfer ${id} go`, async (store) => {
+      const kept = (await store.list()).find((each) => each.id === id);
+      if (kept) {
+        await store.put({ ...kept, released: true });
+      }
+    });
   }
 
   /** Transfer `id` is saved or dismissed: its files leave this browser. */
   async forget(id: string): Promise<void> {
     const landed = this.here.get(id);
     this.here.delete(id);
-    this.release(id);
+    this.queue(`forget transfer ${id}`, (store) => store.delete(id));
     await landed?.remove();
   }
 
-  /** Brings back what was kept before a reload, posting each transfer as landed, oldest first. */
+  /**
+   * Brings back what was kept before a reload, posting each transfer as landed, oldest first.
+   * Transfers saved before the reload are removed instead.
+   */
   restore(post: (event: EngineEvent) => void): Promise<void> {
     this.queue('bring back received files', async (store) => {
       const kept = await store.list();
       for (const transfer of kept.sort((a, b) => a.at - b.at)) {
-        if (this.here.has(transfer.id)) {
-          continue;
+        if (!this.here.has(transfer.id)) {
+          await this.bringBack(store, transfer, post);
         }
-        this.here.set(transfer.id, restored(transfer));
-        post({ type: 'transfer', transfer: landedUpdate(transfer) });
       }
     });
     return this.settled();
@@ -78,25 +94,24 @@ export class ReceivedShelf {
     return this.work;
   }
 
-  private async keep(store: KeptStore, kept: { id: string; at: number }, landed: Landed) {
-    if (!this.here.has(kept.id)) {
-      return; // saved or dismissed before its turn came
+  private async bringBack(
+    store: KeptStore,
+    transfer: KeptTransfer,
+    post: (event: EngineEvent) => void,
+  ): Promise<void> {
+    try {
+      const landed = await this.revive(transfer.kept);
+      if (transfer.released) {
+        await landed.remove();
+        await store.delete(transfer.id);
+        return;
+      }
+      this.here.set(transfer.id, landed);
+      post({ type: 'transfer', transfer: landedUpdate(transfer) });
+    } catch (error) {
+      console.warn(`Received transfer ${transfer.id} can’t be brought back`, error);
+      await store.delete(transfer.id);
     }
-    const files = await landed.files();
-    const existing = (await store.list()).filter((each) => each.id !== kept.id);
-    const plan = planKeep(
-      existing.map(({ id, at, files: theirs }) => ({ id, at, bytes: totalSize(theirs) })),
-      files.map(({ file }) => file.size),
-      this.options.limits ?? DEFAULT_LIMITS,
-    );
-    if (!plan.keep) {
-      console.warn(`Transfer ${kept.id} won’t survive a reload: ${plan.reason}`);
-      return;
-    }
-    for (const id of plan.evict) {
-      await store.delete(id);
-    }
-    await store.put({ ...kept, files });
   }
 
   private queue(what: string, task: (store: KeptStore) => Promise<void>): void {
@@ -113,30 +128,15 @@ export class ReceivedShelf {
   }
 }
 
-/**
- * A transfer kept from before a reload. Its files are read from the store; where it first
- * landed can't be found again after a reload, so removing leaves that to the store's delete.
- */
-function restored(transfer: KeptTransfer): Landed {
-  return {
-    files: () => Promise.resolve(transfer.files),
-    remove: () => Promise.resolve(),
-  };
-}
-
 function landedUpdate({ id, at, files }: KeptTransfer): TransferUpdate {
-  const totalBytes = totalSize(files);
+  const totalBytes = files.reduce((sum, { size }) => sum + size, 0);
   return {
     id,
     direction: 'in',
-    files: files.map(({ path, file }) => ({ path, size: file.size })),
+    files,
     totalBytes,
     doneBytes: totalBytes,
     status: 'landed',
     at,
   };
-}
-
-function totalSize(files: readonly ReceivedFile[]): number {
-  return files.reduce((sum, { file }) => sum + file.size, 0);
 }

@@ -54,6 +54,9 @@ data class TransferStatus(
 class TransferRegistry {
     private val list = MutableStateFlow<List<TransferStatus>>(emptyList())
     private val jobs = HashMap<Long, Job>()
+
+    /** For each running transfer, what tells the engine the person is cancelling it. */
+    private val byPerson = HashMap<Long, () -> Unit>()
     private var nextId = 1L
 
     val transfers: StateFlow<List<TransferStatus>> = list.asStateFlow()
@@ -63,26 +66,39 @@ class TransferRegistry {
 
     /** The person stops [id]: it ends as [TransferState.Cancelled] and isn't resumed. */
     fun cancel(id: Long) {
-        synchronized(jobs) { jobs[id] }?.cancel(CancelledByPerson())
+        val (job, tell) = synchronized(jobs) { jobs[id] to byPerson[id] }
+        tell?.invoke()
+        job?.cancel(CancelledByPerson())
     }
 
     /**
-     * Stops every running transfer. [byPerson] is false when Android stops them: remembered
-     * sends then resume later, while ones the person cancelled are forgotten.
+     * Stops every running transfer. [byPerson] is false when Android stops them: the links
+     * just drop and the transfers resume later, while ones the person cancelled are forgotten
+     * and the other devices hear so.
      */
     fun cancelAll(byPerson: Boolean = true) {
-        synchronized(jobs) { jobs.values.toList() }.forEach { job ->
-            job.cancel(if (byPerson) CancelledByPerson() else null)
+        val ids = synchronized(jobs) { jobs.keys.toList() }
+        if (byPerson) {
+            ids.forEach(::cancel)
+        } else {
+            ids.forEach { id -> synchronized(jobs) { jobs[id] }?.cancel() }
         }
     }
 
     /** Forgets ended transfers, once the person has seen them. */
     fun clearFinished() = list.update { all -> all.filter { it.isRunning } }
 
-    internal fun add(direction: Direction, title: String, bytesTotal: Long, job: Job): Long {
+    internal fun add(
+        direction: Direction,
+        title: String,
+        bytesTotal: Long,
+        job: Job,
+        tellByPerson: () -> Unit = {}
+    ): Long {
         val id = synchronized(jobs) {
             val id = nextId++
             jobs[id] = job
+            byPerson[id] = tellByPerson
             id
         }
         val status = TransferStatus(id, direction, title, 0, bytesTotal, TransferState.Running)
@@ -102,7 +118,10 @@ class TransferRegistry {
     }
 
     internal fun end(id: Long, state: TransferState.Ended) {
-        synchronized(jobs) { jobs.remove(id) }
+        synchronized(jobs) {
+            jobs.remove(id)
+            byPerson.remove(id)
+        }
         change(id) { status -> if (status.isRunning) status.copy(state = state) else status }
     }
 

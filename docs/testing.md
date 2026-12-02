@@ -135,10 +135,12 @@ prints how long the 8 MiB took. The phone's screen must be on and unlocked.
   typed `BeamException`s, plus the identity store (first launch, reload, lost wrapping key,
   damaged file, no plaintext key on disk), the trusted-device list (restart, re-pairing,
   lookup by key, removal, damaged files fail loudly), and loopback transfers between two engines,
-  including cancelling a receive coroutine and resuming.
+  including the person cancelling a receive and resuming.
 - **Engine API tests** (`core/beam-ffi/tests/transfers.rs`): the exported transfer API driven
-  as the app drives it: progress on both sides, declining, a device with another key, a
-  cancelled receive that resumes, and a repeated offer for a saved transfer.
+  as the app drives it: progress on both sides, declining, a device with another key, and a
+  repeated offer for a saved transfer. `tests/cancelling.rs` stops transfers part way: the
+  person cancelling tells the other device, while Android stopping a send or receive just drops
+  the link, and each resumes on the next attempt.
   `core/beam-ffi/tests/pairing.rs` pairs two engines (names, keys, matching verification
   codes, single-use codes), checks that forged codes fail while the host keeps waiting and
   that an unreachable address doesn't stop pairing, then sends a file using only what
@@ -188,7 +190,9 @@ must suggest the phone's own name, trust it under the name typed in, and still k
 reload. It then moves files both ways through the Files screen with `browser_files_peer`
 (`web/e2e/files.e2e.mjs`): one the phone accepts, one it declines, and a big one the person
 cancels part way, which the phone must see as cancelled (`BEAM_PEER_CANCEL=1` makes the peer
-receive that one slowly). In development, `/?preview` shows every screen and state with sample
+receive that one slowly). A file from the phone must come back after a reload, from OPFS,
+and save intact; once saved, the next reload must neither show it nor leave it in OPFS. In
+development, `/?preview` shows every screen and state with sample
 data instead.
 
 ### Website (Next.js)

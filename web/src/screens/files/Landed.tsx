@@ -13,10 +13,11 @@ interface LandedProps {
   /** Ids of transfers being saved right now. */
   saving: ReadonlySet<string>;
   onSave: (id: string) => void;
+  onDismiss: (id: string) => void;
 }
 
 /** Finished transfers, newest first. Received files wait here until they are saved. */
-export function Landed({ transfers, phoneName, now, saving, onSave }: LandedProps) {
+export function Landed({ transfers, phoneName, now, saving, onSave, onDismiss }: LandedProps) {
   return (
     <section className="landed card" aria-labelledby="landed-title">
       <h2 id="landed-title" className="label landed__title">
@@ -36,16 +37,27 @@ export function Landed({ transfers, phoneName, now, saving, onSave }: LandedProp
               </span>
               <span className="landed__time mono">{formatWhen(transfer.at, now)}</span>
               {transfer.status === 'landed' && (
-                <Button
-                  variant="primary"
-                  disabled={saving.has(transfer.id)}
-                  onClick={() => {
-                    onSave(transfer.id);
-                  }}
-                >
-                  {saving.has(transfer.id) ? 'Saving…' : 'Save'}
-                  <span className="visually-hidden"> {filesTitle(transfer.files)}</span>
-                </Button>
+                <span className="landed__actions">
+                  <Button
+                    disabled={saving.has(transfer.id)}
+                    onClick={() => {
+                      onDismiss(transfer.id);
+                    }}
+                  >
+                    Dismiss
+                    <span className="visually-hidden"> {filesTitle(transfer.files)}</span>
+                  </Button>
+                  <Button
+                    variant="primary"
+                    disabled={saving.has(transfer.id)}
+                    onClick={() => {
+                      onSave(transfer.id);
+                    }}
+                  >
+                    {saving.has(transfer.id) ? 'Saving…' : 'Save'}
+                    <span className="visually-hidden"> {filesTitle(transfer.files)}</span>
+                  </Button>
+                </span>
               )}
             </li>
           );
