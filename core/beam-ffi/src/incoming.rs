@@ -17,6 +17,7 @@ use crate::finished::Finished;
 use crate::gate::{SenderGate, lock};
 use crate::inbox::{Inbox, QUEUED_OFFERS, Queued};
 use crate::introduction::Introduction;
+use crate::linger::linger;
 use crate::progress::{ProgressListener, reporting};
 use crate::runtime::{ByPerson, blocking, run, run_stoppable};
 use crate::{
@@ -258,8 +259,9 @@ impl IncomingOffer {
         .await
     }
 
-    /// Declines the offer and tells the sender why. Declining an unknown device counts
-    /// towards blocking its address.
+    /// Declines the offer and tells the sender why, keeping the link open in the background
+    /// until the sender has the answer. Declining an unknown device counts towards blocking
+    /// its address.
     ///
     /// # Errors
     ///
@@ -275,7 +277,9 @@ impl IncomingOffer {
             if counts {
                 lock(&gate).declined(ip, Instant::now());
             }
-            Ok(reject_offer(&mut conn, transfer_id, reason.into()).await?)
+            reject_offer(&mut conn, transfer_id, reason.into()).await?;
+            linger(conn);
+            Ok(())
         })
         .await
     }
