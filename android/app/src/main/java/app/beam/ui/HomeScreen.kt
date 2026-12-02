@@ -43,8 +43,9 @@ import app.beam.ui.theme.BeamTheme
  * Home: the beam between this phone and the computer it is linked with, and the way to pair
  * one. [linked] names the computers linked right now; [searchingFor], a trusted computer the
  * phone is looking for while none is linked. [devices] lists every trusted device; [onSend]
- * picks files for one that is reachable, [onRemove] removes one the person confirmed; [presence] says what keeps this phone off the local
- * network. [running] counts transfers under way; [onTransfers] opens them and the history.
+ * picks files for one that is reachable, [onRemove] removes one the person confirmed;
+ * [presence] says what keeps this phone off the local network; [clipboard] leads to the
+ * clipboard. [running] counts transfers under way; [onTransfers] opens them and the history.
  */
 @Composable
 fun HomeScreen(
@@ -59,6 +60,7 @@ fun HomeScreen(
     onSend: (String) -> Unit = {},
     onRemove: (DeviceRow) -> Unit = {},
     presence: @Composable () -> Unit = {},
+    clipboard: @Composable () -> Unit = {},
     running: Int = 0,
     onTransfers: () -> Unit = {},
     engine: VersionInfo = remember { versionInfo() }
@@ -116,6 +118,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
         )
         presence()
+        clipboard()
         DevicesSection(devices, onSend, Modifier.padding(top = 32.dp), onRemove)
         if (status is EngineStatus.Failed) StartupCard(status.problem, onRetry)
         Footer(status, engine, Modifier.padding(top = 40.dp, bottom = 16.dp))

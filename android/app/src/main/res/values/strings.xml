@@ -234,4 +234,28 @@
     <string name="outcome_interrupted">Interrupted</string>
     <string name="outcome_interrupted_send">Interrupted · continues when the device is nearby</string>
     <string name="outcome_not_delivered">Not delivered</string>
+
+    <!-- Clipboard: linked devices, sending this phone's clipboard, and what arrived. -->
+    <string name="clipboard_title">Clipboard</string>
+    <string name="clipboard_entry_off">Not linked · open Beam in your computer\'s browser</string>
+    <string name="clipboard_entry_one">Linked with %1$s</string>
+    <plurals name="clipboard_entry_more">
+        <item quantity="one">Linked with %1$s and %2$d more</item>
+        <item quantity="other">Linked with %1$s and %2$d more</item>
+    </plurals>
+    <string name="clipboard_linked">Linked now</string>
+    <string name="clipboard_none_linked">No computer is linked right now. Open Beam in your computer\'s browser and the link opens by itself.</string>
+    <string name="clipboard_linked_both_ways">Copies go both ways</string>
+    <string name="clipboard_disconnect">Disconnect</string>
+    <string name="clipboard_disconnect_from">Disconnect %s</string>
+    <string name="clipboard_send">Send this phone\'s clipboard</string>
+    <string name="clipboard_sending">Sending…</string>
+    <string name="clipboard_send_hint">Goes to every linked computer. Away from Beam, use the Send clipboard tile or notification.</string>
+    <string name="clipboard_arrived">Arrived</string>
+    <string name="clipboard_arrived_empty">Nothing yet. What a linked computer copies lands on this phone\'s clipboard and shows up here.</string>
+    <string name="clipboard_from">%1$s · %2$s</string>
+    <string name="clipboard_image">An image</string>
+    <string name="clipboard_hidden_code">A one-time code, kept out of sight</string>
+    <string name="clipboard_hidden">Marked private, so not shown here</string>
+    <string name="clipboard_empty_text">Empty text</string>
 </resources>
