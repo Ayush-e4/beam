@@ -31,6 +31,9 @@ class ClipLinkService : Service() {
     private lateinit var manager: NotificationManager
     private var watching: Job? = null
 
+    /** The latest start Android delivered; stopping for an older one would drop a newer one. */
+    @Volatile private var lastStart = 0
+
     override fun onCreate() {
         super.onCreate()
         links = ClipLinks.get(this)
@@ -45,9 +48,12 @@ class ClipLinkService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         if (!goForeground()) return START_NOT_STICKY
         if (intent?.action == ACTION_DISCONNECT) links.disconnectAll()
         if (watching == null) watching = scope.launch { watch() }
+        // The link this start was for may have ended already, with no change left to watch.
+        if (links.linked.value.isEmpty()) stopIfNoNewerStart()
         return START_NOT_STICKY // links don't survive the process; devices link again
     }
 
@@ -80,12 +86,20 @@ class ClipLinkService : Service() {
     private suspend fun watch() {
         links.linked.collect { devices ->
             if (devices.isEmpty()) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                stopIfNoNewerStart()
             } else {
                 manager.notify(ID, notification(devices))
             }
         }
+    }
+
+    /**
+     * Stops unless Android was asked to start this service again since [lastStart]: a device
+     * linking as the last link ends. That start must still reach [startForeground], or Android
+     * crashes the app, so the service stays for it.
+     */
+    private fun stopIfNoNewerStart() {
+        if (stopSelfResult(lastStart)) stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private fun notification(devices: List<LinkedDevice>): Notification {
